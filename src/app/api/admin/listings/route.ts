@@ -3,6 +3,7 @@ import { isAuthFailure, requireAdminPermission, writeAuditLog } from "@/lib/auth
 import { prisma } from "@/lib/db";
 import { safeConsumeRateLimit } from "@/lib/security/rate-limit";
 import { safeRouteError, validNairaAmount, validText } from "@/lib/security/http";
+import { parseOriginalPrice } from "@/lib/listings/price-drop";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { attachPendingMediaToListing } from "@/lib/media/storage";
 
@@ -48,6 +49,8 @@ export async function POST(request: NextRequest) {
     }
     const price = typeof body.price === "string" && body.price.trim() ? Number(body.price) : body.price;
     if (!validNairaAmount(price)) return NextResponse.json({ ok: false, error: "Enter a valid price in naira." }, { status: 400 });
+    const original = parseOriginalPrice(body.originalPrice, price as number);
+    if (!original.ok) return NextResponse.json({ ok: false, error: original.error }, { status: 400 });
     if (typeof body.category !== "string" || !ALLOWED_CATEGORIES.has(body.category)) {
       return NextResponse.json({ ok: false, error: "Choose a supported listing category." }, { status: 400 });
     }
@@ -72,6 +75,7 @@ export async function POST(request: NextRequest) {
           title: body.title.trim(),
           description: body.description.trim(),
           price,
+          originalPrice: original.value,
           pricePeriod: optionalText(body.pricePeriod, 40),
           category: body.category,
           subCategory: optionalText(body.subCategory, 100),

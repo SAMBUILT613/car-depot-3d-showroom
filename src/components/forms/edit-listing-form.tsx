@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Star, Trash2, UploadCloud } from "lucide-react";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { VideoUploadButton } from "@/components/forms/video-upload-button";
+import type { UploadedVideo } from "@/lib/media/video-client";
+import { MAX_LISTING_VIDEOS } from "@/lib/media/video-shared";
 
 export type EditableListing = Record<string, string | number | boolean | null> & {
   id: string; category: string; status: string; deliveryAvailable: boolean;
 };
-export type EditablePhoto = { id: string; url: string | null; pending: boolean };
+export type EditablePhoto = { id: string; url: string | null; pending: boolean; kind?: "image" | "video"; posterUrl?: string | null };
 type Photo = EditablePhoto & { isNew?: boolean };
 type Option = string | [string, string];
 type Field = { name: string; label: string; type?: "text" | "number" | "select"; options?: Option[]; step?: string; max?: number; placeholder?: string };
@@ -42,7 +45,7 @@ const FIELDS: Record<string, Field[]> = {
   ],
 };
 const CATEGORY_OPTIONS: Option[] = [["Property", "Property"], ["Cars", "Cars & vehicles"], ["Home & Living", "Home & Living"], ["Marketplace", "General goods"]];
-const TEXT_KEYS = ["title", "description", "price", "pricePeriod", "category", "subCategory", "condition", "intent", "propertyType", "bedrooms", "bathrooms", "landSize", "furnishing", "parkingSpaces", "make", "model", "vehicleYear", "mileage", "transmission", "fuelType", "itemBrand", "itemDimensions", "quantity", "state", "city", "area", "sellerName", "sellerPhone", "sellerEmail"];
+const TEXT_KEYS = ["title", "description", "price", "originalPrice", "pricePeriod", "category", "subCategory", "condition", "intent", "propertyType", "bedrooms", "bathrooms", "landSize", "furnishing", "parkingSpaces", "make", "model", "vehicleYear", "mileage", "transmission", "fuelType", "itemBrand", "itemDimensions", "quantity", "state", "city", "area", "sellerName", "sellerPhone", "sellerEmail"];
 
 export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint, backHref, viewHref }: {
   listing: EditableListing; photos: EditablePhoto[]; mode: "seller" | "admin"; endpoint: string; backHref: string; viewHref: string;
@@ -53,6 +56,7 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
   const [photos, setPhotos] = useState<Photo[]>(initialPhotos);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [videoBusy, setVideoBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -78,7 +82,7 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!files.length) return;
-    if (photos.length + files.length > 10) { setError("A listing can have up to 10 photos."); return; }
+    if (photos.length + files.length > 10) { setError("A listing can have up to 10 photos and videos."); return; }
     setUploading(true); setError(""); setNotice("");
     const added: Photo[] = [];
     try {
@@ -113,7 +117,7 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || uploading) return;
+    if (saving || uploading || videoBusy) return;
     setSaving(true); setError(""); setNotice("");
     try {
       const payload: Record<string, unknown> = { ...values, deliveryAvailable: delivery, mediaOrder: photos.map((photo) => photo.id) };
@@ -139,7 +143,9 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
         {photos.map((photo, index) => (
           <div key={photo.id} className="overflow-hidden rounded-[12px] border border-[#D5E5DC] bg-[#EAF6F1]">
             <div className="relative aspect-[4/3]">
-              {photo.url ? <img src={photo.url} alt={"Photo " + (index + 1)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-2 text-center text-[10px] font-bold text-[#5B6761]">Awaiting ENES review</div>}
+              {photo.kind === "video"
+                ? <>{photo.posterUrl ? <img src={photo.posterUrl} alt={"Video " + (index + 1)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center bg-[#04180C] p-2 text-center text-[10px] font-bold text-white">{photo.pending ? "Video awaiting ENES review" : "Video"}</div>}<span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[22px] text-white drop-shadow" aria-hidden="true">▶</span></>
+                : photo.url ? <img src={photo.url} alt={"Photo " + (index + 1)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-2 text-center text-[10px] font-bold text-[#5B6761]">Awaiting ENES review</div>}
               {index === 0 && <span className="absolute left-2 top-2 rounded-full bg-[#006B1D] px-2 py-0.5 text-[9px] font-extrabold text-white">Cover</span>}
             </div>
             <div className="flex items-center justify-between gap-1 p-1.5">
@@ -153,10 +159,19 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
         {photos.length < 10 && (
           <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-[#006B1D] bg-[#EAF6F1] text-[11px] font-bold text-[#006B1D]">
             <UploadCloud className="h-6 w-6" />{uploading ? "Uploading…" : "Add photos"}
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={onFiles} disabled={uploading} />
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={onFiles} disabled={uploading || videoBusy} />
           </label>
         )}
       </div>
+
+      <VideoUploadButton
+        remaining={Math.min(MAX_LISTING_VIDEOS - photos.filter((photo) => photo.kind === "video").length, 10 - photos.length)}
+        disabled={uploading}
+        onBusyChange={setVideoBusy}
+        onError={setError}
+        onUploaded={(video: UploadedVideo) => setPhotos((current) => [...current, { id: video.id, url: video.posterUrl, posterUrl: video.posterUrl, kind: "video", pending: false, isNew: true }])}
+      />
+      {mode === "seller" && <p className="mt-2 text-[10px] text-[#5B6761]">Videos are always checked by ENES before they show, even on a live listing.</p>}
 
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
         <label className="sm:col-span-2"><span className="enes-label">Listing title</span><input maxLength={120} value={values.title} onChange={(event) => set("title", event.target.value)} className="enes-field" /></label>
@@ -180,6 +195,7 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <label><span className="enes-label">Price (₦)</span><input type="number" min={0} max={2000000000} step={1} value={values.price} onChange={(event) => set("price", event.target.value)} className="enes-field" /></label>
+          <label><span className="enes-label">Original price (₦) — optional, to show a price drop</span><input type="number" min={1} max={2000000000} step={1} value={values.originalPrice} onChange={(event) => set("originalPrice", event.target.value)} placeholder="Leave blank if the price has not dropped" className="enes-field" /></label>
         <label><span className="enes-label">Price period (if applicable)</span>
           <select value={values.pricePeriod} onChange={(event) => set("pricePeriod", event.target.value)} className="enes-field">
             <option value="">One-time / not specified</option><option value="per annum">Per annum</option><option value="per month">Per month</option><option value="per week">Per week</option><option value="per day">Per day</option>
@@ -207,7 +223,7 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
       {notice && <div role="status" className="mt-6 rounded-[9px] bg-[#DDF1E6] p-3 text-[12px] font-semibold text-[#004D15]">{notice} <Link href={viewHref} className="underline">View listing</Link></div>}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <Link href={backHref} className="text-[12px] font-extrabold text-[#5B6761]">← Back</Link>
-        <button type="submit" disabled={saving || uploading} className="enes-button disabled:opacity-60">{saving ? "Saving…" : "Save changes"}</button>
+        <button type="submit" disabled={saving || uploading || videoBusy} className="enes-button disabled:opacity-60">{saving ? "Saving…" : "Save changes"}</button>
       </div>
     </form>
   );

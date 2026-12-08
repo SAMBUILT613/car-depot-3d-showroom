@@ -2,9 +2,12 @@ import { CopyObjectCommand, DeleteObjectCommand, HeadObjectCommand } from "@aws-
 import { prisma } from "@/lib/db";
 import { writeAuditLog, type Actor } from "@/lib/auth";
 import { deleteR2Object, getR2Client } from "@/lib/media/storage";
+import { copyMediaToPublicBucket } from "@/lib/media/video";
+import { MAX_LISTING_VIDEOS, VIDEO_REVIEW_REQUIRED_FOR_SELLER_EDITS, isVideoMime, mediaExtension } from "@/lib/media/video-shared";
 import { createNotification, notifyActiveAdministrators } from "@/lib/notifications";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { validNairaAmount, validText } from "@/lib/security/http";
+import { parseOriginalPrice } from "@/lib/listings/price-drop";
 import { CONTACT_DETAILS_MESSAGE, findContactDetails } from "@/lib/listings/contact-guard";
 
 type Body = Record<string, unknown>;
@@ -26,7 +29,7 @@ const CATEGORY_SPECIFIC = [
 ];
 export const SELLER_EDITABLE_STATUSES = ["PENDING_REVIEW", "CHANGES_REQUESTED", "PUBLISHED"];
 export const TRACKED_FIELDS = [
-  "title", "description", "price", "pricePeriod", "category", "subCategory", "condition",
+  "title", "description", "price", "originalPrice", "pricePeriod", "category", "subCategory", "condition",
   ...CATEGORY_SPECIFIC.filter((key) => key !== "condition"),
   "state", "city", "area", "sellerName", "sellerPhone", "sellerEmail",
 ];
@@ -65,6 +68,8 @@ export function parseListingFields(
   if (!options.admin && findContactDetails(body.title, body.description)) return bad(CONTACT_DETAILS_MESSAGE);
   const rawPrice = typeof body.price === "string" && body.price.trim() ? Number(body.price) : body.price;
   if (!validNairaAmount(rawPrice)) return bad("Enter a valid price in naira.");
+  const original = parseOriginalPrice(body.originalPrice, rawPrice as number);
+  if (!original.ok) return bad(original.error);
   const category = options.fixedCategory ?? body.category;
   if (typeof category !== "string" || !CATEGORIES.has(category)) return bad("Choose a supported listing category.");
   const state = typeof body.state === "string" ? body.state.trim() : "";
@@ -80,6 +85,7 @@ export function parseListingFields(
     title: (body.title as string).trim(),
     description: (body.description as string).trim(),
     price: rawPrice as number,
+    originalPrice: original.value,
     pricePeriod: optionalText(body.pricePeriod, 40),
     category,
     subCategory: optionalText(body.subCategory, 100),
@@ -182,12 +188,18 @@ export async function applyListingEdit(input: {
         })
       : [];
     if (added.length !== newIds.length) return fail(400, "One or more new photos are no longer available. Please upload them again.");
+    const videoIds = new Set([...listing.media, ...added].filter((media) => isVideoMime(media.mimeType)).map((media) => media.id));
+    if (order.filter((id) => videoIds.has(id)).length > MAX_LISTING_VIDEOS) return fail(400, `Use no more than ${MAX_LISTING_VIDEOS} videos.`);
     removed = listing.media.filter((media) => !order.includes(media.id));
     const keptBefore = listing.media.filter((media) => order.includes(media.id)).map((media) => media.id);
     const keptAfter = order.filter((id) => existingIds.has(id));
     reordered = keptBefore.join(",") !== keptAfter.join(",");
 
-    if ((listing.status === "PUBLISHED" || kind === "admin") && added.length) {
+    // Photos on a live listing publish immediately; sellers' videos still wait for ENES review.
+    const publishNow = listing.status === "PUBLISHED" || kind === "admin"
+      ? added.filter((media) => kind === "admin" || !VIDEO_REVIEW_REQUIRED_FOR_SELLER_EDITS || !isVideoMime(media.mimeType))
+      : [];
+    if (publishNow.length) {
       const privateBucket = process.env.R2_BUCKET_NAME?.trim();
       const publicBucket = process.env.R2_PUBLIC_BUCKET_NAME?.trim();
       const publicBase = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
@@ -196,25 +208,15 @@ export async function applyListingEdit(input: {
       }
       const client = getR2Client();
       try {
-        for (const media of added) {
+        for (const media of publishNow) {
           if (media.bucketName !== privateBucket || !media.objectKey.startsWith("pending/")) return fail(409, "A new photo is not in the expected upload area. Upload it again.");
-          const extension = media.mimeType === "image/png" ? "png" : media.mimeType === "image/webp" ? "webp" : "jpg";
-          const key = `approved/listings/${listing.id}/${media.id}.${extension}`;
-          await client.send(new HeadObjectCommand({ Bucket: privateBucket, Key: media.objectKey }));
-          await client.send(new CopyObjectCommand({
-            Bucket: publicBucket,
-            Key: key,
-            CopySource: `${privateBucket}/${media.objectKey.split("/").map(encodeURIComponent).join("/")}`,
-            ContentType: media.mimeType,
-            MetadataDirective: "REPLACE",
-            Metadata: { "enes-media-id": media.id },
-            CacheControl: "public, max-age=31536000, immutable",
-          }));
+          const key = `approved/listings/${listing.id}/${media.id}.${mediaExtension(media.mimeType)}`;
+          await copyMediaToPublicBucket({ privateBucket, publicBucket, sourceKey: media.objectKey, destKey: key, mimeType: media.mimeType, mediaId: media.id });
           copies.push({ id: media.id, bucket: publicBucket, key, url: `${publicBase}/${key}`, sourceBucket: media.bucketName, sourceKey: media.objectKey });
         }
       } catch (error) {
         console.error("Edit photo publish failed", error instanceof Error ? error.name : "UnknownError");
-        await Promise.all(copies.map((copy) => client.send(new DeleteObjectCommand({ Bucket: copy.bucket, Key: copy.key })).catch(() => undefined)));
+        await Promise.all(copies.map((copy) => deleteR2Object(copy.bucket, copy.key).catch(() => undefined)));
         return fail(502, "The new photos could not be published. Please try again.");
       }
     }
@@ -240,8 +242,8 @@ export async function applyListingEdit(input: {
   let images: string[] | null = null;
   if (order) {
     const urlById = new Map<string, string>();
-    for (const media of listing.media) if (media.status === "APPROVED" && media.publicUrl) urlById.set(media.id, media.publicUrl);
-    for (const copy of copies) urlById.set(copy.id, copy.url);
+    for (const media of listing.media) if (media.status === "APPROVED" && media.publicUrl && !isVideoMime(media.mimeType)) urlById.set(media.id, media.publicUrl);
+    for (const copy of copies) if (!added.some((media) => media.id === copy.id && isVideoMime(media.mimeType))) urlById.set(copy.id, copy.url);
     images = order.flatMap((id) => (urlById.has(id) ? [urlById.get(id) as string] : []));
   }
 

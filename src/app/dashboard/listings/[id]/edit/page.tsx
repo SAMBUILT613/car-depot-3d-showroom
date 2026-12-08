@@ -5,6 +5,7 @@ import { SELLER_EDITABLE_STATUSES } from "@/lib/listings/edit";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { EditListingForm, type EditableListing } from "@/components/forms/edit-listing-form";
+import { isVideoMime, videoPosterUrl } from "@/lib/media/video-shared";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit your listing" };
@@ -17,7 +18,11 @@ export default async function EditMyListingPage({ params }: { params: Promise<{ 
     include: { media: { where: { deletedAt: null, status: { in: ["APPROVED", "PENDING_REVIEW"] } }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] } },
   });
   if (!listing || !SELLER_EDITABLE_STATUSES.includes(listing.status)) notFound();
-  const photos = listing.media.map((media) => ({ id: media.id, url: media.status === "APPROVED" ? media.publicUrl : null, pending: media.status !== "APPROVED" }));
+  const photos = listing.media.map((media) => ({
+    id: media.id, url: media.status === "APPROVED" ? media.publicUrl : null, pending: media.status !== "APPROVED",
+    kind: isVideoMime(media.mimeType) ? ("video" as const) : ("image" as const),
+    posterUrl: isVideoMime(media.mimeType) && media.status === "APPROVED" ? videoPosterUrl(media.publicUrl) : null,
+  }));
 
   return (
     <div className="flex min-h-screen flex-col bg-[#EAF6F1]">

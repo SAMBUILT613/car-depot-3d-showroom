@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { prisma } from "@/lib/db";
 import { detectImage, getImageDimensions, stripImageMetadata } from "@/lib/media/image";
+import { isVideoKey, videoPosterKey } from "@/lib/media/video-shared";
 
 export const MAX_LISTING_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -119,4 +120,6 @@ export async function attachPendingMediaToListing(
 export async function deleteR2Object(bucket: string, key: string) {
   const client = getR2Client();
   await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+  // Videos keep a preview frame next to them (VIDEO-SUPPORT); remove it together with the video.
+  if (isVideoKey(key)) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: videoPosterKey(key) })).catch(() => undefined);
 }

@@ -96,6 +96,7 @@ export async function browseListings(params: BrowseParams, category?: ListingCat
     status: "APPROVED",
     deletedAt: null,
     publicUrl: { not: null },
+    mimeType: { startsWith: "image/" }, // cover photos and photo counts exclude videos
     ...(publicBucket ? { bucketName: publicBucket } : {}),
   };
 

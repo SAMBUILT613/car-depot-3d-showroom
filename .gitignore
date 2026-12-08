@@ -52,6 +52,9 @@ next-env.d.ts
 # Local V8 code-update backups
 .v8-backups/
 
+# Local video-feature backups
+.video-backups/
+
 # Netlify local metadata
 .netlify/
 

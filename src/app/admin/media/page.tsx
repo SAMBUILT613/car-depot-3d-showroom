@@ -17,7 +17,9 @@ export default async function AdminMediaPage() {
     <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {media.map((item) => <article key={item.id} className="overflow-hidden rounded-card border border-line-200 bg-white p-3">
         <div className="aspect-[4/3] overflow-hidden rounded-[8px] bg-paper-50">
-          <img src={`/api/admin/media/${item.id}/preview`} alt="Private listing image pending review" className="h-full w-full object-contain" />
+          {item.mimeType.startsWith("video/")
+            ? <video src={`/api/admin/media/${item.id}/preview`} poster={`/api/admin/media/${item.id}/preview?poster=1`} controls preload="none" playsInline className="h-full w-full bg-black object-contain" />
+            : <img src={`/api/admin/media/${item.id}/preview`} alt="Private listing image pending review" className="h-full w-full object-contain" />}
         </div>
         <h2 className="mt-3 font-semibold text-ink-900">{item.listing?.title || "Unassigned upload"}</h2>
         <p className="text-[12px] text-muted-600">{item.listing ? `${item.listing.city}, ${item.listing.state}` : "Not attached to a listing"}</p>
@@ -25,6 +27,6 @@ export default async function AdminMediaPage() {
         {actor.isOwner || actor.permissions.has("media:approve") || actor.permissions.has("media:reject") ? <MediaReviewActions mediaId={item.id} canApprove={actor.isOwner || actor.permissions.has("media:approve")} canReject={actor.isOwner || actor.permissions.has("media:reject")} /> : <p className="mt-2 text-[12px] text-muted-600">View-only access.</p>}
       </article>)}
     </div>
-    {media.length === 0 && <div className="mt-6 rounded-card border border-line-200 bg-white p-10 text-center text-[14px] text-muted-600">No pending image reviews.</div>}
+    {media.length === 0 && <div className="mt-6 rounded-card border border-line-200 bg-white p-10 text-center text-[14px] text-muted-600">No pending media reviews.</div>}
   </main>;
 }

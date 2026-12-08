@@ -33,13 +33,13 @@ export async function moderateListing(actor: Actor, listingId: string, action: L
   }
   if (action === "APPROVE") {
     const publicBucket = process.env.R2_PUBLIC_BUCKET_NAME?.trim();
-    const approvedMedia = current.media.filter((media) => media.status === "APPROVED" && media.publicUrl && publicBucket && media.bucketName === publicBucket);
+    const approvedMedia = current.media.filter((media) => media.status === "APPROVED" && media.publicUrl && publicBucket && media.bucketName === publicBucket && media.mimeType.startsWith("image/"));
     if (approvedMedia.length === 0) throw new Error("Approve at least one image in the public media bucket before publishing this listing.");
   }
 
   const status = NEXT_STATUS[action];
   const publicImages = action === "APPROVE"
-    ? current.media.filter((media) => media.status === "APPROVED" && media.publicUrl && media.bucketName === process.env.R2_PUBLIC_BUCKET_NAME).map((media) => media.publicUrl!)
+    ? current.media.filter((media) => media.status === "APPROVED" && media.publicUrl && media.bucketName === process.env.R2_PUBLIC_BUCKET_NAME && media.mimeType.startsWith("image/")).map((media) => media.publicUrl!)
     : current.images;
   const before = {
     status: current.status,

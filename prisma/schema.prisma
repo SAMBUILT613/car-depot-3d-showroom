@@ -95,6 +95,7 @@ model Listing {
   title             String
   description       String   @db.Text
   price             Int
+  originalPrice     Int?
   pricePeriod       String?
   category          String
   categoryId        String?

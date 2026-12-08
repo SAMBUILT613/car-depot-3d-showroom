@@ -4,9 +4,11 @@ import { ensureCurrentUser, isAuthFailure } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { safeConsumeRateLimit } from "@/lib/security/rate-limit";
 import { safeRouteError, validNairaAmount, validText } from "@/lib/security/http";
+import { parseOriginalPrice } from "@/lib/listings/price-drop";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { attachPendingMediaToListing } from "@/lib/media/storage";
+import { MAX_LISTING_VIDEOS } from "@/lib/media/video-shared";
 import { notifyActiveAdministrators } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +41,7 @@ export async function GET() {
         state: true, city: true, area: true, isFeatured: true, publishedAt: true, createdAt: true,
         media: {
           where: {
-            status: "APPROVED", deletedAt: null, publicUrl: { not: null },
+            status: "APPROVED", deletedAt: null, publicUrl: { not: null }, mimeType: { startsWith: "image/" },
             ...(process.env.R2_PUBLIC_BUCKET_NAME ? { bucketName: process.env.R2_PUBLIC_BUCKET_NAME } : {}),
           },
           orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -65,6 +67,8 @@ export async function POST(request: NextRequest) {
     if (findContactDetails(body.title, body.description)) return NextResponse.json({ ok: false, error: CONTACT_DETAILS_MESSAGE }, { status: 400 });
     const price = typeof body.price === "string" && body.price.trim() ? Number(body.price) : body.price;
     if (!validNairaAmount(price)) return NextResponse.json({ ok: false, error: "Enter a valid price in naira." }, { status: 400 });
+    const original = parseOriginalPrice(body.originalPrice, price as number);
+    if (!original.ok) return NextResponse.json({ ok: false, error: original.error }, { status: 400 });
     if (typeof body.category !== "string" || !ALLOWED_CATEGORIES.has(body.category)) return NextResponse.json({ ok: false, error: "Choose a supported listing category." }, { status: 400 });
     if (!validText(body.state, 80) || !NIGERIAN_STATES.includes(body.state.trim()) || !validText(body.city, 100)) return NextResponse.json({ ok: false, error: "Choose a valid Nigerian state and enter a city or town." }, { status: 400 });
     if (body.category === "Property" && (!PROPERTY_INTENTS.has(body.intent) || !validText(body.propertyType, 80))) return NextResponse.json({ ok: false, error: "Choose the property purpose and property type." }, { status: 400 });
@@ -75,11 +79,15 @@ export async function POST(request: NextRequest) {
     const publicPhone = normalizePublicPhone(body.sellerPhone, user.phone);
     if (!publicPhone) return NextResponse.json({ ok: false, error: "Enter a valid public contact number, including a Nigerian mobile number or international country code." }, { status: 400 });
     const mediaIds = Array.isArray(body.mediaIds) ? body.mediaIds.filter((value: unknown): value is string => typeof value === "string" && value.length <= 80) : [];
-    if (mediaIds.length > 10 || new Set(mediaIds).size !== mediaIds.length) return NextResponse.json({ ok: false, error: "Upload no more than 10 distinct listing images." }, { status: 400 });
+    if (mediaIds.length > 10 || new Set(mediaIds).size !== mediaIds.length) return NextResponse.json({ ok: false, error: "Upload no more than 10 distinct photos and videos." }, { status: 400 });
+    if (mediaIds.length) {
+      const videoCount = await prisma.listingMedia.count({ where: { id: { in: mediaIds }, uploaderUserId: user.id, mimeType: { startsWith: "video/" } } });
+      if (videoCount > MAX_LISTING_VIDEOS) return NextResponse.json({ ok: false, error: `Add no more than ${MAX_LISTING_VIDEOS} videos to one listing.` }, { status: 400 });
+    }
 
     const listing = await prisma.$transaction(async (tx) => {
       const created = await tx.listing.create({ data: {
-        title: body.title.trim(), description: body.description.trim(), price,
+        title: body.title.trim(), description: body.description.trim(), price, originalPrice: original.value,
         pricePeriod: optionalText(body.pricePeriod, 40), category: body.category,
         subCategory: optionalText(body.subCategory, 100), condition: optionalText(body.condition, 60),
         intent: optionalText(body.intent, 40), propertyType: optionalText(body.propertyType, 80),

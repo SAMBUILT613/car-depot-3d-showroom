@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireAdminPage } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
 import { EditListingForm, type EditableListing } from "@/components/forms/edit-listing-form";
+import { isVideoMime, videoPosterUrl } from "@/lib/media/video-shared";
 import { ListingStatusActions } from "@/components/admin/listing-status-actions";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,11 @@ export default async function AdminEditListingPage({ params }: { params: Promise
   });
   if (!listing) notFound();
   const versions = await prisma.listingVersion.findMany({ where: { listingId: id }, orderBy: { version: "desc" }, take: 50 });
-  const photos = listing.media.map((media) => ({ id: media.id, url: media.status === "APPROVED" ? media.publicUrl : null, pending: media.status !== "APPROVED" }));
+  const photos = listing.media.map((media) => ({
+    id: media.id, url: media.status === "APPROVED" ? media.publicUrl : null, pending: media.status !== "APPROVED",
+    kind: isVideoMime(media.mimeType) ? ("video" as const) : ("image" as const),
+    posterUrl: isVideoMime(media.mimeType) && media.status === "APPROVED" ? videoPosterUrl(media.publicUrl) : null,
+  }));
 
   return (
     <div className="mx-auto max-w-4xl">

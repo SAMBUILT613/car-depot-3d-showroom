@@ -23,7 +23,8 @@
     "v10:verify": "bash scripts/v10/verify.sh",
     "v11:verify": "bash scripts/v11/verify.sh",
     "v11:release": "bash scripts/v11/release.sh",
-    "netlify:verify": "node scripts/netlify/verify-config.mjs"
+    "netlify:verify": "node scripts/netlify/verify-config.mjs",
+    "video:verify": "node scripts/video/verify-source.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1169.0",

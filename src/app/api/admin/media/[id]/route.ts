@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CopyObjectCommand, DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { requireAdminPermission, isAuthFailure, writeAuditLog } from "@/lib/auth";
-import { getR2Client } from "@/lib/media/storage";
+import { deleteR2Object, getR2Client } from "@/lib/media/storage";
+import { copyMediaToPublicBucket } from "@/lib/media/video";
+import { mediaExtension } from "@/lib/media/video-shared";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -50,8 +52,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (changed.count !== 1) return conflict("Another administrator has already reviewed this image.");
 
       try {
-        const client = getR2Client();
-        await client.send(new DeleteObjectCommand({ Bucket: media.bucketName, Key: media.objectKey }));
+        await deleteR2Object(media.bucketName, media.objectKey);
       } catch (error) {
         console.error("Rejected media cleanup failed", error instanceof Error ? error.name : "UnknownError");
       }
@@ -77,21 +78,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return conflict("The source image is not in the private pending-media area.");
     }
 
-    const extension = media.mimeType === "image/png" ? "png" : media.mimeType === "image/webp" ? "webp" : "jpg";
-    const newKey = `approved/listings/${media.listingId}/${media.id}.${extension}`;
-    const client = getR2Client();
+    const newKey = `approved/listings/${media.listingId}/${media.id}.${mediaExtension(media.mimeType)}`;
 
-    await client.send(new HeadObjectCommand({ Bucket: privateBucket, Key: media.objectKey }));
-    await client.send(new CopyObjectCommand({
-      Bucket: publicBucket,
-      Key: newKey,
-      CopySource: `${privateBucket}/${media.objectKey.split("/").map(encodeURIComponent).join("/")}`,
-      ContentType: media.mimeType,
-      MetadataDirective: "REPLACE",
-      Metadata: { "enes-media-id": media.id },
-      CacheControl: "public, max-age=31536000, immutable",
-    }));
+    // Copies the file (and, for a video, its preview frame) into the public bucket.
     copiedPublicObject = { bucket: publicBucket, key: newKey };
+    await copyMediaToPublicBucket({ privateBucket, publicBucket, sourceKey: media.objectKey, destKey: newKey, mimeType: media.mimeType, mediaId: media.id });
 
     // Compare-and-set after the copy. Concurrent approval requests use the same
     // immutable destination key; a losing approval must not delete the winner's copy.
@@ -117,14 +108,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         where: { id }, select: { status: true, bucketName: true, objectKey: true },
       });
       if (!(latest?.status === "APPROVED" && latest.bucketName === publicBucket && latest.objectKey === newKey)) {
-        await client.send(new DeleteObjectCommand({ Bucket: publicBucket, Key: newKey })).catch(() => undefined);
+        await deleteR2Object(publicBucket, newKey).catch(() => undefined);
       }
       copiedPublicObject = null;
       return conflict("Another administrator has already reviewed this image.");
     }
 
     // The private source is removed only after the public copy and DB transition succeed.
-    await client.send(new DeleteObjectCommand({ Bucket: privateBucket, Key: media.objectKey })).catch((error) => {
+    await deleteR2Object(privateBucket, media.objectKey).catch((error) => {
       console.error("Approved media pending-copy cleanup failed", error instanceof Error ? error.name : "UnknownError");
     });
     copiedPublicObject = null;
@@ -147,9 +138,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           && latest.bucketName === copiedPublicObject.bucket
           && latest.objectKey === copiedPublicObject.key;
         if (!isCommitted) {
-          await getR2Client().send(new DeleteObjectCommand({
-            Bucket: copiedPublicObject.bucket, Key: copiedPublicObject.key,
-          }));
+          await deleteR2Object(copiedPublicObject.bucket, copiedPublicObject.key);
         }
       } catch {
         // Prefer a possible orphan over deleting an object that may have committed.
