@@ -24,7 +24,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   } catch (error) {
     if (isAuthFailure(error)) return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
     if (error instanceof Error && error.message === "LISTING_NOT_FOUND") return NextResponse.json({ ok: false, error: "Listing not found." }, { status: 404 });
-    if (error instanceof Error && (error.message.includes("photo") || error.message.includes("reason") || error.message.includes("seller account"))) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    if (error instanceof Error && (error.message.includes("photo") || error.message.includes("reason") || error.message.includes("seller account") || error.message.includes("Refresh the page"))) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
     console.error("Listing moderation failed", error);
     return NextResponse.json({ ok: false, error: "The moderation action could not be completed." }, { status: 500 });
   }

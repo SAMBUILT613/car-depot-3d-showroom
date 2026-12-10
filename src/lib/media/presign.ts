@@ -3,13 +3,15 @@
 import { createHash, createHmac } from "node:crypto";
 
 export type PresignInput = {
-  method: "GET" | "PUT";
+  method: "GET" | "PUT" | "POST" | "DELETE";
   accountId: string;
   bucket: string;
   key: string;
   accessKeyId: string;
   secretAccessKey: string;
   expiresSeconds: number;
+  /** Extra query parameters that are part of the request and therefore signed (e.g. partNumber, uploadId). */
+  query?: Record<string, string>;
   /** Headers the browser MUST send unchanged (their values are signed). Lowercase names. */
   signedHeaders?: Record<string, string>;
   now?: Date;
@@ -45,6 +47,7 @@ export function presignUrl(input: PresignInput): string {
     "X-Amz-Date": amzDate,
     "X-Amz-Expires": String(input.expiresSeconds),
     "X-Amz-SignedHeaders": signedHeaderNames,
+    ...(input.query ?? {}),
   };
   const canonicalQuery = Object.keys(query).sort().map((k) => `${enc(k)}=${enc(query[k])}`).join("&");
   const path = (input.pathStyle === false ? "/" : `/${input.bucket}/`) + input.key;

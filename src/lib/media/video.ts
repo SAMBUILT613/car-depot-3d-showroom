@@ -56,12 +56,12 @@ const pendingKey = (userId: string, mediaId: string, ext: string) => `pending/${
 export type VideoTicketInput = { userId: string; mimeType: string; byteSize: number; posterByteSize: number };
 
 export function createVideoUploadTicket(input: VideoTicketInput) {
-  if (!isAllowedVideoMime(input.mimeType)) throw new MediaValidationError("Upload an MP4, WebM or MOV video.");
+  if (!isAllowedVideoMime(input.mimeType)) throw new MediaValidationError("This file type is not supported. Choose an MP4, WebM or MOV video.");
   if (!Number.isInteger(input.byteSize) || input.byteSize < 1 || input.byteSize > MAX_LISTING_VIDEO_BYTES) {
-    throw new MediaValidationError(`Videos must be 100 MB or smaller.`);
+    throw new MediaValidationError(`This video is larger than 100 MB. Trim it or export it at a lower quality, then choose it again.`);
   }
   if (!Number.isInteger(input.posterByteSize) || input.posterByteSize < 1 || input.posterByteSize > MAX_POSTER_BYTES) {
-    throw new MediaValidationError("The video preview image is missing or too large.");
+    throw new MediaValidationError("We could not create a preview picture for this video. Try another file, or re-export it as MP4 (H.264).");
   }
   const cfg = storageConfig();
   const mediaId = randomUUID();
@@ -86,8 +86,8 @@ function clampDimension(value: number | null): number | null {
 }
 
 export async function finalizeVideoUpload(input: FinalizeInput) {
-  if (!isUuid(input.mediaId)) throw new MediaValidationError("Invalid upload reference.");
-  if (!isAllowedVideoMime(input.mimeType)) throw new MediaValidationError("Upload an MP4, WebM or MOV video.");
+  if (!isUuid(input.mediaId)) throw new MediaValidationError("This upload does not belong to your account or has expired. Choose the video again to start a new upload.");
+  if (!isAllowedVideoMime(input.mimeType)) throw new MediaValidationError("This file type is not supported. Choose an MP4, WebM or MOV video.");
   const cfg = storageConfig();
   const bucket = cfg.privateBucket;
   const client = getR2Client();
@@ -99,7 +99,7 @@ export async function finalizeVideoUpload(input: FinalizeInput) {
 
   const existing = await prisma.listingMedia.findUnique({ where: { id: input.mediaId }, select: { uploaderUserId: true, mimeType: true, byteSize: true, width: true, height: true } });
   if (existing) {
-    if (existing.uploaderUserId !== input.userId) throw new MediaValidationError("Invalid upload reference.");
+    if (existing.uploaderUserId !== input.userId) throw new MediaValidationError("This upload does not belong to your account or has expired. Choose the video again to start a new upload.");
     return { id: input.mediaId, width: existing.width, height: existing.height, mimeType: existing.mimeType, byteSize: existing.byteSize };
   }
 
@@ -111,11 +111,11 @@ export async function finalizeVideoUpload(input: FinalizeInput) {
       client.send(new HeadObjectCommand({ Bucket: bucket, Key: srcVideo })).catch(() => null),
       client.send(new HeadObjectCommand({ Bucket: bucket, Key: srcPoster })).catch(() => null),
     ]);
-    if (!headVideo || !headPoster) throw new MediaValidationError("The video upload did not finish. Please try again.");
+    if (!headVideo || !headPoster) throw new MediaValidationError("The upload did not finish, so the video was not saved. Check your internet connection and choose the video again.");
     const videoSize = headVideo.ContentLength ?? 0;
     const posterSize = headPoster.ContentLength ?? 0;
-    if (videoSize < 1 || videoSize > MAX_LISTING_VIDEO_BYTES) throw new MediaValidationError("Videos must be 100 MB or smaller.");
-    if (posterSize < 1 || posterSize > MAX_POSTER_BYTES) throw new MediaValidationError("The video preview image is missing or too large.");
+    if (videoSize < 1 || videoSize > MAX_LISTING_VIDEO_BYTES) throw new MediaValidationError("This video is larger than 100 MB. Trim it or export it at a lower quality, then choose it again.");
+    if (posterSize < 1 || posterSize > MAX_POSTER_BYTES) throw new MediaValidationError("We could not create a preview picture for this video. Try another file, or re-export it as MP4 (H.264).");
 
     // Copy first, then validate the COPY: the presigned URL can only write to uploading/, so the
     // pending/ objects cannot change after validation.
@@ -132,15 +132,15 @@ export async function finalizeVideoUpload(input: FinalizeInput) {
       client.send(new GetObjectCommand({ Bucket: bucket, Key: dstPoster })),
     ]);
     const finalSize = videoHead.ContentLength ?? 0;
-    if (finalSize < 1 || finalSize > MAX_LISTING_VIDEO_BYTES) throw new MediaValidationError("Videos must be 100 MB or smaller.");
-    if (!videoStart.Body || !posterObject.Body) throw new MediaValidationError("The uploaded video could not be read.");
+    if (finalSize < 1 || finalSize > MAX_LISTING_VIDEO_BYTES) throw new MediaValidationError("This video is larger than 100 MB. Trim it or export it at a lower quality, then choose it again.");
+    if (!videoStart.Body || !posterObject.Body) throw new MediaValidationError("The uploaded video could not be read. Choose the video again to upload it a second time.");
     const startBytes = await videoStart.Body.transformToByteArray();
-    if (!detectVideo(startBytes, input.mimeType)) throw new MediaValidationError("The uploaded file is not a valid MP4, WebM or MOV video.");
+    if (!detectVideo(startBytes, input.mimeType)) throw new MediaValidationError("The uploaded file is not a valid video. Export it again as MP4 (H.264) and upload it.");
     const posterBytes = Buffer.from(await posterObject.Body.transformToByteArray());
     const poster = detectImage(posterBytes);
     const posterDims = poster ? getImageDimensions(posterBytes, poster) : null;
     if (!poster || poster.mimeType !== "image/jpeg" || !posterDims || posterDims.width < 16 || posterDims.height < 16 || posterDims.width > 4096 || posterDims.height > 4096) {
-      throw new MediaValidationError("The video preview image is not a valid JPEG.");
+      throw new MediaValidationError("The preview picture for this video is not valid. Choose the video again, or re-export it as MP4 (H.264).");
     }
 
     const width = clampDimension(input.width) ?? posterDims.width;

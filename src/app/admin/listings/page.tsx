@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdminPage, requireAdminPermission } from "@/lib/auth";
 import { moderateListing, type ListingModerationAction } from "@/lib/listings/moderate";
 
@@ -20,13 +21,25 @@ async function moderate(formData: FormData) {
   };
   if (!id || !Object.prototype.hasOwnProperty.call(permissionByAction, action)) throw new Error("Invalid moderation request.");
   const actor = await requireAdminPermission(permissionByAction[action]);
-  await moderateListing(actor, id, action, reason || undefined);
+  // Show a clear message on the page instead of the generic error screen.
+  let failure = "";
+  try {
+    await moderateListing(actor, id, action, reason || undefined);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    failure = ["photo", "reason", "seller account", "Refresh the page"].some((word) => message.includes(word))
+      ? message
+      : "That action could not be completed. Refresh the page and try again. If it keeps happening, contact support.";
+  }
+  if (failure) redirect("/admin/listings?error=" + encodeURIComponent(failure.slice(0, 400)));
   revalidatePath("/admin/listings");
   revalidatePath("/");
 }
 
-export default async function AdminListingsPage() {
+export default async function AdminListingsPage({ searchParams }: { searchParams?: Promise<{ error?: string | string[] }> }) {
   await requireAdminPage("listings:view");
+  const rawError = (await searchParams)?.error;
+  const errorMessage = (Array.isArray(rawError) ? rawError[0] : rawError)?.slice(0, 400) ?? "";
   const listings = await prisma.listing.findMany({
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     take: 200,
@@ -47,6 +60,7 @@ export default async function AdminListingsPage() {
         <Link href="/admin/media"><Button variant="secondary">Review media</Button></Link>
       </div>
 
+      {errorMessage && <p role="alert" className="mb-4 rounded-[9px] bg-[#FBE9E9] p-3 text-[13px] font-semibold text-[#A10D10]">{errorMessage}</p>}
       <div className="overflow-hidden rounded-card border border-line-200 bg-white">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-[14px]">

@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     }
     const user = await ensureCurrentUser();
     const limit = await safeConsumeRateLimit({ request, route: "listing-media-upload", actorId: user.clerkId, limit: 30, windowMs: 60 * 60 * 1000 });
-    if (!limit.allowed) return NextResponse.json({ ok: false, error: "You have reached the image upload limit. Try again later." }, { status: 429 });
+    if (!limit.allowed) return NextResponse.json({ ok: false, error: "Too many photo uploads, or the service is briefly busy. Wait 2 minutes, then add the photo again." }, { status: 429 });
 
     const formData = await request.formData();
     const file = formData.get("file");

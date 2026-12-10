@@ -11,9 +11,9 @@ export async function POST(request: NextRequest) {
   try {
     const user = await ensureCurrentUser();
     const limit = await safeConsumeRateLimit({ request, route: "listing-video-complete", actorId: user.clerkId, limit: 30, windowMs: 60 * 60 * 1000 });
-    if (!limit.allowed) return NextResponse.json({ ok: false, error: "Too many requests. Try again later." }, { status: 429 });
+    if (!limit.allowed) return NextResponse.json({ ok: false, error: "Too many attempts, or the service is briefly busy. Wait 2 minutes, then try again." }, { status: 429 });
     const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ ok: false, error: "Invalid request." }, { status: 400 });
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ ok: false, error: "Something went wrong with this request. Refresh the page and try again." }, { status: 400 });
     const media = await finalizeVideoUpload({
       userId: user.id,
       mediaId: typeof body.mediaId === "string" ? body.mediaId : "",
@@ -29,9 +29,9 @@ export async function POST(request: NextRequest) {
     if (error instanceof MediaValidationError) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
     if (error instanceof MediaStorageConfigurationError) {
       console.error("Video storage is not configured");
-      return NextResponse.json({ ok: false, error: "Video uploads are temporarily unavailable." }, { status: 503 });
+      return NextResponse.json({ ok: false, error: "Video uploads are temporarily unavailable. Try again in a few minutes. If it keeps happening, contact ENES support." }, { status: 503 });
     }
     console.error("Video upload completion failed", error instanceof Error ? error.name : "UnknownError");
-    return NextResponse.json({ ok: false, error: "The video could not be saved." }, { status: 500 });
+    return NextResponse.json({ ok: false, error: "The video was uploaded but could not be saved. Choose it again; this usually works on the second try." }, { status: 500 });
   }
 }

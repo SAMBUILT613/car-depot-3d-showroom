@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await ensureCurrentUser();
     const limit = await safeConsumeRateLimit({ request, route: "saved-listing-add", actorId: user.clerkId, limit: 60, windowMs: 60 * 60 * 1000 });
-    if (!limit.allowed) return NextResponse.json({ ok: false, error: "Please try again later." }, { status: 429 });
+    if (!limit.allowed) return NextResponse.json({ ok: false, error: "The service is briefly busy. Wait a minute, then try again." }, { status: 429 });
     const body = await request.json().catch(() => null);
     if (typeof body?.listingId !== "string" || body.listingId.length > 80) return NextResponse.json({ ok: false, error: "A valid listing is required." }, { status: 400 });
     const listing = await prisma.listing.findFirst({ where: { id: body.listingId, status: "PUBLISHED" }, select: { id: true } });

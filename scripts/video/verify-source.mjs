@@ -11,7 +11,7 @@ const created = [
   "src/lib/media/video-shared.ts", "src/lib/media/presign.ts", "src/lib/media/video.ts", "src/lib/media/video-client.ts",
   "src/lib/media/mp4-faststart.ts", "src/app/api/upload/video/route.ts", "src/app/api/upload/video/complete/route.ts",
   "src/components/forms/video-upload-button.tsx", "src/components/listings/video-player.tsx", "docs/ENES-VIDEO-SETUP.md", "scripts/video/r2-cors.json",
-  "src/lib/listings/price-drop.ts", "src/components/listings/share-button.tsx", "src/components/listings/pagination.tsx", "src/lib/listings/pagination.ts", "prisma/migrations/20261208090000_listing_original_price/migration.sql",
+  "src/lib/listings/price-drop.ts", "src/components/listings/share-button.tsx", "src/components/listings/pagination.tsx", "src/lib/listings/pagination.ts", "src/lib/media/video-multipart.ts", "src/lib/media/multipart-shared.ts", "src/lib/media/upload-messages.ts", "src/app/api/upload/video/multipart/route.ts", "prisma/migrations/20261208090000_listing_original_price/migration.sql",
 ];
 for (const f of created) check(`exists ${f}`, existsSync(resolve(root, f)));
 
@@ -36,6 +36,8 @@ check("admin create route validates original price", has("src/app/api/admin/list
 check("edit validates original price", has("src/lib/listings/edit.ts", "parseOriginalPrice"));
 check("homepage has next page", has("src/app/page.tsx", "<Pagination") && has("src/app/page.tsx", "HOME_LISTINGS_PER_PAGE"));
 check("other listing pages are not paginated", !has("src/lib/listings/browse.ts", "LISTINGS_PER_PAGE") && !has("src/components/listings/listing-browser.tsx", "<Pagination"));
+check("uploads are resumable multipart", has("src/lib/media/video-client.ts", "multipart") && has("src/lib/media/video-client.ts", "guardUpload") && has("src/lib/media/video-multipart.ts", "CompleteMultipartUploadCommand"));
+check("publish error tells admins what to do", has("src/lib/listings/moderate.ts", "approve at least one photo"));
 check("video player blocks download", has("src/components/listings/video-player.tsx", "nodownload"));
 check("no image-save feature added", !has("src/components/listings/listing-gallery.tsx", "download="));
 
@@ -66,6 +68,14 @@ try {
     check("pagination keeps filters and drops page 1 from the URL", pageHref("/marketplace", { q: "sofa", sort: "price_low", page: "3" }, 2) === "/marketplace?q=sofa&sort=price_low&page=2" && pageHref("/marketplace", { q: "sofa", page: "3" }, 1) === "/marketplace?q=sofa" && pageHref("/", {}, 2, "latest") === "/?page=2#latest" && pageHref("/", {}, 1, "latest") === "/#latest");
     check("pagination window is 1 … 4 5 6 … 20", JSON.stringify(pageWindow(5, 20)) === JSON.stringify([1, "gap", 4, 5, 6, "gap", 20]) && JSON.stringify(pageWindow(1, 3)) === "[1,2,3]");
   }
+
+  const partUrl = presignUrl({ method: "PUT", accountId: "acc", bucket: "b", key: "k/v.mp4", accessKeyId: "AK", secretAccessKey: "SK", expiresSeconds: 60, query: { partNumber: "3", uploadId: "abc" }, now: new Date("2026-01-01T00:00:00Z") });
+  const plainUrl = presignUrl({ method: "PUT", accountId: "acc", bucket: "b", key: "k/v.mp4", accessKeyId: "AK", secretAccessKey: "SK", expiresSeconds: 60, now: new Date("2026-01-01T00:00:00Z") });
+  check("presign signs partNumber and uploadId", partUrl.includes("partNumber=3") && partUrl.includes("uploadId=abc") && partUrl.split("X-Amz-Signature=")[1] !== plainUrl.split("X-Amz-Signature=")[1]);
+  const { partCount, PART_SIZE } = await import(resolve(root, "src/lib/media/multipart-shared.ts")).catch(() => ({}));
+  if (partCount) check("multipart: 100 MB is 13 parts, 8 MB is 1, 8 MB + 1 byte is 2", partCount(100 * 1024 * 1024) === 13 && partCount(PART_SIZE) === 1 && partCount(PART_SIZE + 1) === 2);
+  const { expectedPartSize } = await import(resolve(root, "src/lib/media/multipart-shared.ts")).catch(() => ({}));
+  if (expectedPartSize) check("multipart: last part is the remainder", expectedPartSize(1, 20 * 1024 * 1024) === PART_SIZE && expectedPartSize(3, 20 * 1024 * 1024) === 4 * 1024 * 1024);
 
   const { faststartMp4 } = await import(resolve(root, "src/lib/media/mp4-faststart.ts"));
   const box = (type, ...parts) => { const body = Buffer.concat(parts); const h = Buffer.alloc(8); h.writeUInt32BE(body.length + 8, 0); h.write(type, 4, "latin1"); return Buffer.concat([h, body]); };

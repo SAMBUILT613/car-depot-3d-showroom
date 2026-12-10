@@ -23,18 +23,18 @@ export async function moderateListing(actor: Actor, listingId: string, action: L
   if (!current) throw new Error("LISTING_NOT_FOUND");
 
   if (["REJECT", "REQUEST_CHANGES", "SUSPEND"].includes(action) && (!reason || reason.trim().length < 5 || reason.trim().length > 2000)) {
-    throw new Error("A clear reason of at least 5 characters is required for this action.");
+    throw new Error("A reason of at least 5 characters is required. Write a short reason for the seller, then try again.");
   }
   if (action === "APPROVE" && !["PENDING_REVIEW", "CHANGES_REQUESTED"].includes(current.status)) {
-    throw new Error("Only pending or corrected listings can be approved.");
+    throw new Error("Only pending or corrected listings can be approved. Refresh the page to see this listing's current status.");
   }
   if (action === "APPROVE" && current.sellerUserId && current.seller?.status !== "ACTIVE") {
-    throw new Error("The seller account must be active before this listing can be published.");
+    throw new Error("The seller account is not active, so this listing cannot be published. Reactivate the seller under Users, then try again.");
   }
   if (action === "APPROVE") {
     const publicBucket = process.env.R2_PUBLIC_BUCKET_NAME?.trim();
     const approvedMedia = current.media.filter((media) => media.status === "APPROVED" && media.publicUrl && publicBucket && media.bucketName === publicBucket && media.mimeType.startsWith("image/"));
-    if (approvedMedia.length === 0) throw new Error("Approve at least one image in the public media bucket before publishing this listing.");
+    if (approvedMedia.length === 0) throw new Error("This listing has no approved photo yet. Open Review media, approve at least one photo for it, then publish again. A video alone is not enough.");
   }
 
   const status = NEXT_STATUS[action];

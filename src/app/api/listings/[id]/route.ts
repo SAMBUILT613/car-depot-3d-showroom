@@ -9,7 +9,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const user = await ensureCurrentUser();
     const limit = await safeConsumeRateLimit({ request, route: "listing-edit", actorId: user.clerkId, limit: 60, windowMs: 60 * 60 * 1000 });
-    if (!limit.allowed) return NextResponse.json({ ok: false, error: "You have made too many edits. Please try again later." }, { status: 429 });
+    if (!limit.allowed) return NextResponse.json({ ok: false, error: "Too many edits, or the service is briefly busy. Wait 2 minutes, then save again." }, { status: 429 });
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ ok: false, error: "Invalid listing details." }, { status: 400 });
     const { id } = await params;

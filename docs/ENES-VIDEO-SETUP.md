@@ -56,6 +56,18 @@ and photo counts on cards ignore videos.
 
 The homepage "latest listings" block shows 8 listings per page with Previous / Next and page numbers, so every published listing can be reached from the homepage. The URL is `/?page=N#latest`, and the page jumps back to the listings block. A page number past the end shows the last page. Change the size with `HOME_LISTINGS_PER_PAGE` in `src/app/page.tsx`. No database change is needed. The Marketplace, Property, Cars, Home & Living and Search pages are unchanged.
 
+## Faster, resumable video uploads
+
+Videos are now sent to storage in 8 MB pieces, up to 4 at a time (2 on Data Saver / 2G). Each piece retries by itself, and an upload that is interrupted (signal lost, phone locked, tab closed) continues where it stopped when the person chooses the **same video file** again. While uploading, the screen is kept awake and the browser warns before leaving the page.
+
+- **Minimised or locked phone:** desktop browsers keep uploading in a minimised window. A phone may pause a background browser; the upload then resumes from the last finished piece. It cannot be forced to run in the background.
+- **No new setup:** it uses the same R2 buckets and the same CORS rule as before. No database change.
+- **Clean-up:** unfinished uploads are removed by R2 after about 7 days. You can also add a lifecycle rule "Abort incomplete multipart uploads after 1 day" in the R2 bucket settings.
+
+## Error messages
+
+Every upload and review error now says what happened and what to do next (for example: "This listing has no approved photo yet. Open Review media, approve at least one photo, then publish again."). The wording lives in `src/lib/media/upload-messages.ts`.
+
 ## Verify / roll back
 
 - `npm run video:verify` — source checks plus self-tests (SigV4 signer against AWS's published vector, faststart logic).

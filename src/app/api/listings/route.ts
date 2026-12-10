@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await ensureCurrentUser();
     const limit = await safeConsumeRateLimit({ request, route: "listing-submit", actorId: user.clerkId, limit: 8, windowMs: 60 * 60 * 1000 });
-    if (!limit.allowed) return NextResponse.json({ ok: false, error: "You have reached the listing submission limit. Try again later." }, { status: 429 });
+    if (!limit.allowed) return NextResponse.json({ ok: false, error: "Too many submissions, or the service is briefly busy. Wait 2 minutes, then press Submit again. Your details are still on this page." }, { status: 429 });
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ ok: false, error: "Invalid listing details." }, { status: 400 });
     const ip = request.headers.get("cf-connecting-ip") || undefined;
