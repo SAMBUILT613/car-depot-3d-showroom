@@ -1,0 +1,96 @@
+/* ENES-BRAND-APPLIED: deep green #006B1D, bright green #3FBF63, mint #EAF6F1, brand red #A10D10 */
+@import "tailwindcss";
+
+@theme {
+  --color-charcoal-950: #04180C;
+  --color-charcoal-800: #0F2A18;
+  --color-forest-700: #006B1D;
+  --color-forest-600: #138034;
+  --color-forest-100: #DDF1E6;
+  --color-oat-100: #EAF6F1;
+  --color-soft-white: #FFFFFF;
+  --color-terracotta-600: #A10D10;
+  --color-terracotta-100: #FBE9E9;
+  --color-line-200: #D5E5DC;
+  --color-muted-600: #5B6761;
+  --color-success-700: #006B1D;
+  --color-warning-700: #87520A;
+  --color-danger-700: #A33333;
+
+  /* Compatibility aliases for the V6 administration components. */
+  --color-ink-900: #04180C;
+  --color-ink-700: #25402F;
+  --color-coral-600: #A10D10;
+  --color-coral-100: #FBE9E9;
+  --color-paper-50: #EAF6F1;
+
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --radius-control: 9px;
+  --radius-card: 15px;
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-10: 40px;
+  --spacing-12: 48px;
+  --spacing-16: 64px;
+}
+
+:root {
+  color-scheme: light;
+  --enes-ink: #04180C;
+  --enes-forest: #006B1D;
+  --enes-oat: #EAF6F1;
+  --enes-white: #FFFFFF;
+  --enes-clay: #A10D10;
+  --enes-muted: #5B6761;
+  --enes-line: #D5E5DC;
+}
+
+@layer base {
+  * { box-sizing: border-box; }
+  html { background: var(--enes-oat); color: var(--enes-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+  body { margin: 0; min-height: 100vh; line-height: 1.55; background: var(--enes-oat); }
+  button, input, select, textarea { font: inherit; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  *:focus-visible { outline: 2px solid var(--enes-clay); outline-offset: 3px; }
+  ::selection { background: #CDEBD7; color: var(--enes-ink); }
+}
+
+@layer components {
+  .enes-container { width: min(1240px, calc(100% - 40px)); margin-inline: auto; }
+  .enes-kicker { color: var(--enes-forest); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  .enes-display { font-size: clamp(38px, 5.2vw, 68px); line-height: .99; letter-spacing: -.055em; font-weight: 800; }
+  .enes-section-title { font-size: clamp(25px, 3vw, 34px); line-height: 1.12; letter-spacing: -.04em; font-weight: 800; }
+  .enes-field { width: 100%; min-height: 48px; border: 1px solid var(--enes-line); border-radius: 9px; background: var(--enes-white); padding: 11px 13px; color: var(--enes-ink); font-size: 14px; }
+  .enes-field::placeholder { color: #8B948F; }
+  .enes-field:focus { border-color: var(--enes-forest); outline: 2px solid color-mix(in srgb, var(--enes-forest) 18%, transparent); }
+  .enes-label { display: block; margin-bottom: 7px; color: var(--enes-ink); font-size: 12px; font-weight: 800; }
+  .enes-button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 9px; border-radius: 9px; padding: 0 19px; background: var(--enes-forest); color: white; font-size: 14px; font-weight: 800; transition: background .18s ease, transform .18s ease; }
+  .enes-button:hover { background: #004D15; transform: translateY(-1px); }
+  .enes-button-clay { background: var(--enes-clay); }
+  .enes-button-clay:hover { background: #7E0A0C; }
+  .enes-button-outline { border: 1px solid rgba(4,24,12,.18); background: transparent; color: var(--enes-ink); }
+  .enes-button-outline:hover { border-color: var(--enes-forest); background: var(--enes-forest-100); }
+  .enes-panel { border: 1px solid var(--enes-line); border-radius: 15px; background: var(--enes-white); }
+  .enes-link { color: var(--enes-forest); font-weight: 800; text-decoration: none; }
+  .enes-link:hover { color: var(--enes-clay); }
+  .enes-soft-grid { background-image: linear-gradient(rgba(255,253,248,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,253,248,.045) 1px, transparent 1px); background-size: 32px 32px; }
+}
+
+@media (max-width: 640px) {
+  .enes-container { width: min(100% - 28px, 1240px); }
+}
+
+/* ENES-REDESIGN-V1: property-first visual system */
+.enes-redesign { --enes-deep: #0B2117; --enes-green: #1F7748; --enes-sage: #E4EDE3; --enes-gold: #C9975A; }
+.enes-redesign ::selection { background: #C9DEC9; color: #0B2117; }
+.enes-redesign a:focus-visible, .enes-redesign button:focus-visible, .enes-redesign input:focus-visible { outline-color: #C9975A; }
+
+/* ENES-FRONTEND-V2: shared web/mobile foundation */
+:root { --enes-deep: #0B2117; --enes-green: #1F7748; --enes-sage: #E4EDE3; --enes-gold: #C9975A; --enes-canvas: #F2F5F0; }
+:where(a, button, input, select, textarea):focus-visible { outline: 3px solid var(--enes-gold); outline-offset: 3px; }
