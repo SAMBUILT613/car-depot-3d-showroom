@@ -34,10 +34,8 @@ function MobileBottomNav({ labels }: { labels: MobileLabels }) {
   const activePath = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <nav aria-label="Primary mobile navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-[#D5E5DC] bg-[#FFFFFF]/96 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(4,24,12,.07)] backdrop-blur-xl sm:hidden"
-      style={{ position: "fixed", left: 0, right: 0, bottom: 0, display: "block", width: "100%", zIndex: 80 }}>
-      <div className="enes-mobile-nav-grid mx-auto min-h-[62px] max-w-lg px-1"
-        style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", alignItems: "center", width: "100%", minHeight: 62 }}>
+    <nav aria-label="Primary mobile navigation" className="enes-legacy-mobile-nav fixed inset-x-0 bottom-0 z-[80] border-t border-[#D5E5DC] bg-[#FFFFFF]/96 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(4,24,12,.07)] backdrop-blur-xl sm:hidden">
+      <div className="enes-legacy-mobile-nav-inner enes-mobile-nav-grid mx-auto min-h-[62px] max-w-lg px-1">
         {items.map(({ href, fallback, labelKey, Icon, kind }) => {
           const active = activePath(href);
           const label = labels[labelKey]?.trim() || fallback;
