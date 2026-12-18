@@ -35,7 +35,7 @@ function MobileBottomNav({ labels }: { labels: MobileLabels }) {
 
   return (
     <nav aria-label="Primary mobile navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-[#D5E5DC] bg-[#FFFFFF]/96 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(4,24,12,.07)] backdrop-blur-xl sm:hidden">
-      <div className="mx-auto grid min-h-[62px] max-w-lg grid-cols-5 items-center px-1">
+      <div className="enes-mobile-nav-grid mx-auto min-h-[62px] max-w-lg px-1">
         {items.map(({ href, fallback, labelKey, Icon, kind }) => {
           const active = activePath(href);
           const label = labels[labelKey]?.trim() || fallback;
