@@ -113,8 +113,9 @@ export async function GET(request: NextRequest) {
 
     const category = searchParams.get("category");
     if (category && !ALLOWED_CATEGORIES.has(category)) throw new RequestError("Unsupported listing category.", 400);
-    const intent = searchParams.get("intent");
-    if (intent && !PROPERTY_INTENTS.has(intent)) throw new RequestError("Unsupported property intent.", 400);
+    // One intent, or several separated by commas (for example FOR_SALE,LAND_FOR_SALE).
+    const intents = (searchParams.get("intent") || "").split(",").map((value) => value.trim()).filter(Boolean);
+    if (intents.length > 6 || intents.some((value) => !PROPERTY_INTENTS.has(value))) throw new RequestError("Unsupported property intent.", 400);
     const state = searchParams.get("state");
     if (state && !NIGERIAN_STATES.includes(state)) throw new RequestError("Choose a valid Nigerian state.", 400);
     const condition = searchParams.get("condition");
@@ -135,7 +136,7 @@ export async function GET(request: NextRequest) {
       status: "PUBLISHED",
       publishedAt: { not: null },
       ...(category ? { category } : {}),
-      ...(intent ? { intent } : {}),
+      ...(intents.length ? { intent: { in: intents } } : {}),
       ...(state ? { state } : {}),
       ...(condition ? { condition } : {}),
       ...(minPrice !== null || maxPrice !== null ? { price: { ...(minPrice !== null ? { gte: minPrice } : {}), ...(maxPrice !== null ? { lte: maxPrice } : {}) } } : {}),

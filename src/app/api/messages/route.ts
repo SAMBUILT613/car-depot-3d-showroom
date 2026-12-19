@@ -46,7 +46,27 @@ export async function GET(request: NextRequest) {
     const user = await ensureCurrentUser();
     const conversationId = request.nextUrl.searchParams.get("conversationId");
     const listingId = request.nextUrl.searchParams.get("listingId");
-    if (!conversationId && !listingId) return NextResponse.json({ ok: false, error: "A listing or conversation is required." }, { status: 400 });
+    if (!conversationId && !listingId) {
+      const rows = await prisma.conversation.findMany({
+        where: { participants: { some: { userId: user.id } } },
+        orderBy: [{ lastMessageAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+        take: 50,
+        select: {
+          id: true, subject: true, status: true, lastMessageAt: true,
+          listing: { select: { title: true } },
+          messages: {
+            where: { status: "VISIBLE", deletedAt: null },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { content: true },
+          },
+        },
+      });
+      return NextResponse.json({
+        ok: true,
+        items: rows.map(({ messages, ...row }) => ({ ...row, latestMessage: messages[0] ?? null })),
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (conversationId && listingId) return NextResponse.json({ ok: false, error: "Use either a listing or conversation reference." }, { status: 400 });
     const limit = await safeConsumeRateLimit({ request, route: "message-read", actorId: user.clerkId, limit: 120, windowMs: 10 * 60 * 1000 });
     if (!limit.allowed) return NextResponse.json({ ok: false, error: "Please slow down and try again." }, { status: 429 });

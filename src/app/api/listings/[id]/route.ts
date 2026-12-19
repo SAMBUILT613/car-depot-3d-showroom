@@ -55,3 +55,43 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ ok: false, error: "Your changes could not be saved. Please try again." }, { status: 500 });
   }
 }
+
+/** Sellers archive (remove from the marketplace) their own listing. The record and history are kept. */
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const user = await ensureCurrentUser();
+    const limit = await safeConsumeRateLimit({ request, route: "listing-archive", actorId: user.clerkId, limit: 30, windowMs: 60 * 60 * 1000 });
+    if (!limit.allowed) return NextResponse.json({ ok: false, error: "Too many requests. Please try again shortly." }, { status: 429 });
+    const { id } = await params;
+    if (!id || id.length > 120) return NextResponse.json({ ok: false, error: "A valid listing reference is required." }, { status: 400 });
+
+    const listing = await prisma.listing.findFirst({
+      where: { id, OR: [{ sellerUserId: user.id }, { sellerId: user.clerkId }] },
+      select: { id: true, status: true },
+    });
+    if (!listing) return NextResponse.json({ ok: false, error: "This listing was not found in your account." }, { status: 404 });
+    if (listing.status === "ARCHIVED") return NextResponse.json({ ok: true, status: "ARCHIVED" });
+    if (!["PENDING_REVIEW", "CHANGES_REQUESTED", "PUBLISHED", "REJECTED"].includes(listing.status)) {
+      return NextResponse.json({ ok: false, error: "This listing can no longer be changed here. Please contact ENES." }, { status: 409 });
+    }
+
+    await prisma.$transaction([
+      prisma.listing.update({ where: { id: listing.id }, data: { status: "ARCHIVED" } }),
+      prisma.listingStatusHistory.create({
+        data: {
+          listingId: listing.id,
+          fromStatus: listing.status,
+          toStatus: "ARCHIVED",
+          actorClerkId: user.clerkId,
+          reason: "Archived by the seller",
+          metadata: { source: "seller-archive" },
+        },
+      }),
+    ]);
+    return NextResponse.json({ ok: true, status: "ARCHIVED" });
+  } catch (error) {
+    if (isAuthFailure(error)) return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
+    console.error("Listing archive failed", error instanceof Error ? error.name : "UnknownError");
+    return NextResponse.json({ ok: false, error: "The listing could not be archived. Please try again." }, { status: 500 });
+  }
+}

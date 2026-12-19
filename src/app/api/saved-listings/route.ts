@@ -9,7 +9,39 @@ export async function GET(request: NextRequest) {
   try {
     const user = await ensureCurrentUser();
     const listingId = request.nextUrl.searchParams.get("listingId");
-    if (!listingId || listingId.length > 80) return NextResponse.json({ ok: false, error: "A listing reference is required." }, { status: 400 });
+    if (!listingId) {
+      const publicBucket = process.env.R2_PUBLIC_BUCKET_NAME?.trim();
+      const rows = await prisma.savedListing.findMany({
+        where: { userId: user.id, listing: { status: "PUBLISHED", publishedAt: { not: null } } },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: {
+          createdAt: true,
+          listing: {
+            select: {
+              id: true, slug: true, title: true, description: true, price: true, pricePeriod: true,
+              category: true, subCategory: true, condition: true, intent: true, propertyType: true,
+              bedrooms: true, bathrooms: true, landSize: true, make: true, model: true, vehicleYear: true,
+              state: true, city: true, area: true, isFeatured: true, publishedAt: true, createdAt: true,
+              media: {
+                where: {
+                  status: "APPROVED", deletedAt: null, publicUrl: { not: null }, mimeType: { startsWith: "image/" },
+                  ...(publicBucket ? { bucketName: publicBucket } : {}),
+                },
+                orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+                take: 10,
+                select: { publicUrl: true, altText: true },
+              },
+            },
+          },
+        },
+      });
+      return NextResponse.json(
+        { ok: true, items: rows.map((row) => ({ ...row.listing, savedAt: row.createdAt })) },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (listingId.length > 80) return NextResponse.json({ ok: false, error: "A listing reference is required." }, { status: 400 });
     const saved = await prisma.savedListing.findUnique({ where: { userId_listingId: { userId: user.id, listingId } }, select: { id: true } });
     return NextResponse.json({ ok: true, saved: Boolean(saved) });
   } catch (error) {

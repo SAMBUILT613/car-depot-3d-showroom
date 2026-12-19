@@ -16,7 +16,14 @@ export function isTrustedMutationOrigin(request: Request): boolean {
     }
   }
 
-  // Do not accept cross-site, same-site sibling subdomains, or requests with no
-  // browser-origin signal. The application API is used by the same-site web UI.
+  // Native clients (the ENES mobile app) send no Origin and no Sec-Fetch-Site header and
+  // authenticate with a Clerk bearer token. Browsers always attach Sec-Fetch-Site, and a
+  // cross-site page cannot add an Authorization header without a CORS preflight, so this
+  // path cannot be used for cross-site request forgery.
+  const authorization = request.headers.get("authorization") || "";
+  if (!request.headers.get("sec-fetch-site") && /^Bearer\s+\S{20,}$/i.test(authorization)) return true;
+
+  // Do not accept cross-site, same-site sibling subdomains, or other requests with no
+  // browser-origin signal.
   return request.headers.get("sec-fetch-site") === "same-origin";
 }
