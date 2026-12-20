@@ -31,9 +31,15 @@ function configuredOwnerId() {
   return process.env.ENES_OWNER_CLERK_ID?.trim() || null;
 }
 
+const USER_SYNC_WINDOW_MS = 60 * 60 * 1000;
+
 export async function ensureCurrentUser() {
   const session = await auth();
   if (!session.userId) throw new AuthenticationError();
+  // Fast path: a member synced within the last hour is read from the database. This avoids a Clerk
+  // API call and a database write on every request. Profile changes appear within the hour.
+  const cached = await prisma.user.findUnique({ where: { clerkId: session.userId } });
+  if (cached && cached.status === "ACTIVE" && Date.now() - cached.updatedAt.getTime() < USER_SYNC_WINDOW_MS) return cached;
   const clerkUser = await currentUser();
   if (!clerkUser || clerkUser.id !== session.userId) {
     throw new AuthenticationError("Your account session could not be verified");
@@ -80,10 +86,11 @@ export async function ensureCurrentUser() {
         data: [{ userId: user.id, dedupeKey: `user-registered:${user.id}`, eventType: "USER_REGISTERED", severity: "INFO", metadata: { source: "ensureCurrentUser" } }],
         skipDuplicates: true,
       });
-      if (first.count === 1) {
+      const ownerAlertEmail = process.env.ENES_ADMIN_EMAIL?.trim();
+      if (first.count === 1 && ownerAlertEmail) {
         const { sendNotificationEmail } = await import("@/lib/email");
         const result = await sendNotificationEmail({
-          email: "emmanuelagada139@gmail.com",
+          email: ownerAlertEmail,
           subject: "New ENES account created",
           title: "New ENES account created",
           body: `${displayName}${email ? ` (${email})` : ""} just created an account.`,

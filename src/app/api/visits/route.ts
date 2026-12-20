@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { safeConsumeRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,9 @@ export async function POST(request: NextRequest) {
   try {
     const agent = request.headers.get("user-agent") || "";
     if (!agent || BOT.test(agent)) return done();
+    // Per-IP cap: the per-visitor-key limits below can be sidestepped by sending random keys.
+    const ipLimit = await safeConsumeRateLimit({ request, route: "site-visit", limit: 120, windowMs: 60 * 60 * 1000 });
+    if (!ipLimit.allowed) return done();
     const body = await request.json().catch(() => null);
     const key = typeof body?.key === "string" && /^[A-Za-z0-9-]{8,64}$/.test(body.key) ? body.key : null;
     const path = typeof body?.path === "string" && body.path.startsWith("/") && body.path.length <= 200 ? body.path.split("?")[0] : null;

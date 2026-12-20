@@ -8,6 +8,7 @@ export default clerkMiddleware(async (auth, request) => {
   const path = request.nextUrl.pathname;
   const isApiRequest = path === "/api" || path.startsWith("/api/");
   if (isApiRequest && !SAFE_METHODS.has(request.method.toUpperCase())
+    && !path.startsWith("/api/webhooks/") // signed webhooks are verified inside their own route
     && !isTrustedMutationOrigin(request)) {
     return NextResponse.json(
       { ok: false, error: "This request origin is not allowed." },
