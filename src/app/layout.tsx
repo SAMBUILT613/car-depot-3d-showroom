@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { Fraunces, Manrope } from "next/font/google";
 import Script from "next/script";
 import { ClerkProvider } from "@clerk/nextjs";
 import { getPublishedSiteContent } from "@/lib/site-content";
@@ -8,6 +8,7 @@ import { SiteVisitTracker } from "@/components/analytics/site-visit-tracker";
 import "./globals.css";
 
 const manrope = Manrope({ subsets: ["latin"], display: "swap", variable: "--font-manrope" });
+const fraunces = Fraunces({ subsets: ["latin"], display: "swap", variable: "--font-fraunces" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getPublishedSiteContent();
@@ -32,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider>
-      <html lang="en" className={manrope.variable}>
+      <html lang="en" className={`${manrope.variable} ${fraunces.variable}`}>
         <body className={`${manrope.className} min-h-screen flex flex-col`}><SiteChrome>{children}</SiteChrome><SiteVisitTracker /><Script id="tawk-to" strategy="afterInteractive">{`var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();(function(){var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];s1.async=true;s1.src="https://embed.tawk.to/6b0181114f656f3cd9b25771/default";s1.charset="UTF-8";s1.setAttribute("crossorigin","*");s0.parentNode.insertBefore(s1,s0);})();`}</Script></body>
       </html>
     </ClerkProvider>

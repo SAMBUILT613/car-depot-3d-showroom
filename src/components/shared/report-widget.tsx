@@ -33,19 +33,19 @@ export function ReportWidget({ listingId }: { listingId: string }) {
   };
 
   if (!isLoaded) return null;
-  if (submitted) return <p className="mt-4 flex items-center gap-1 text-[12px] font-semibold text-success-700"><Flag className="h-3 w-3" /> Report submitted for review.</p>;
+  if (submitted) return <p className="mt-4 flex items-center gap-1 text-[13px] font-semibold text-success-700"><Flag className="h-3 w-3" /> Report submitted for review.</p>;
 
   return <div className="mt-4">
-    {!open ? <button onClick={() => setOpen(true)} className="flex items-center gap-1 text-[12px] text-muted-600 underline hover:text-danger-700"><Flag className="h-3 w-3" /> Report this listing</button> :
+    {!open ? <button onClick={() => setOpen(true)} className="flex items-center gap-1 text-[13px] text-muted-600 underline hover:text-danger-700"><Flag className="h-3 w-3" /> Report this listing</button> :
       <form onSubmit={submit} className="rounded-control border border-line-200 bg-paper-50 p-3">
-        <p className="mb-2 text-[12px] font-semibold text-ink-900">Why are you reporting this listing?</p>
-        <select required value={reason} onChange={(event) => setReason(event.target.value)} className="mb-2 w-full rounded border border-line-200 p-2 text-[12px]">
+        <p className="mb-2 text-[13px] font-semibold text-ink-900">Why are you reporting this listing?</p>
+        <select required value={reason} onChange={(event) => setReason(event.target.value)} className="mb-2 w-full rounded border border-line-200 p-2 text-[13px]">
           <option value="">Select reason…</option><option value="Fake Listing">Fake listing</option><option value="Wrong Price / Scam">Wrong price or suspected scam</option><option value="Already Sold/Rented">Already sold or rented</option><option value="Misleading Information">Misleading information</option><option value="Inappropriate Content">Inappropriate content</option><option value="Other">Other</option>
         </select>
-        <textarea value={details} onChange={(event) => setDetails(event.target.value)} maxLength={1500} rows={3} placeholder="Additional details (optional)" className="mb-2 w-full rounded border border-line-200 p-2 text-[12px]" />
+        <textarea value={details} onChange={(event) => setDetails(event.target.value)} maxLength={1500} rows={3} placeholder="Additional details (optional)" className="mb-2 w-full rounded border border-line-200 p-2 text-[13px]" />
         {!isSignedIn && <TurnstileWidget onVerify={verify} />}
-        {error && <p role="alert" className="mb-2 text-[12px] text-danger-700">{error}</p>}
-        <div className="flex gap-2"><Button type="submit" size="sm" className="h-9 text-[12px]" disabled={busy}>{busy ? "Submitting…" : "Submit report"}</Button><Button type="button" variant="secondary" size="sm" className="h-9 text-[12px]" onClick={() => { setOpen(false); setError(""); }}>Cancel</Button></div>
+        {error && <p role="alert" className="mb-2 text-[13px] text-danger-700">{error}</p>}
+        <div className="flex gap-2"><Button type="submit" size="sm" className="h-9 text-[13px]" disabled={busy}>{busy ? "Submitting…" : "Submit report"}</Button><Button type="button" variant="secondary" size="sm" className="h-9 text-[13px]" onClick={() => { setOpen(false); setError(""); }}>Cancel</Button></div>
       </form>}
   </div>;
 }

@@ -14,7 +14,17 @@ const privateNoStore = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
+const imageHosts = (process.env.NEXT_PUBLIC_IMAGE_HOSTS || "img.enesproperty.com")
+  .split(",")
+  .map((host) => host.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {

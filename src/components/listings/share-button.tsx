@@ -27,7 +27,7 @@ export function ShareButton({ listingId, title, compact = false, className = "" 
   }
 
   return (
-    <button type="button" onClick={share} aria-label={copied ? "Link copied" : "Share this listing"} className={(compact ? "h-8 w-8 justify-center rounded-full border border-[#D5E5DC] text-[#006B1D] hover:bg-[#DDF1E6] " : "gap-2 rounded-full border border-[#D5E5DC] px-4 py-2 text-[12px] font-bold text-[#006B1D] hover:bg-[#DDF1E6] ") + "inline-flex items-center " + className}>
+    <button type="button" onClick={share} aria-label={copied ? "Link copied" : "Share this listing"} className={(compact ? "h-8 w-8 justify-center rounded-full border border-[#D8E4D9] text-[#1F7748] hover:bg-[#E4EDE3] " : "gap-2 rounded-full border border-[#D8E4D9] px-4 py-2 text-[13px] font-bold text-[#1F7748] hover:bg-[#E4EDE3] ") + "inline-flex items-center " + className}>
       {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Share2 className="h-3.5 w-3.5" aria-hidden="true" />}
       {compact ? null : <span>{copied ? "Link copied" : "Share"}</span>}
     </button>

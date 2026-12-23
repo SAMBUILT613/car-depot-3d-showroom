@@ -134,30 +134,30 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="rounded-[17px] border border-[#D5E5DC] bg-white p-5 sm:p-8">
-      {isLive && <p className="mb-5 rounded-[9px] bg-[#DDF1E6] p-3 text-[12px] font-semibold text-[#004D15]">This listing is live. Changes you save appear on the site immediately, and ENES keeps a record of every change.</p>}
+    <form noValidate onSubmit={onSubmit} className="rounded-[17px] border border-[#D8E4D9] bg-white p-5 sm:p-8">
+      {isLive && <p className="mb-5 rounded-[9px] bg-[#E4EDE3] p-3 text-[13px] font-semibold text-[#18613B]">This listing is live. Changes you save appear on the site immediately, and ENES keeps a record of every change.</p>}
 
-      <p className="text-[13px] font-extrabold text-[#04180C]">Photos <span className="font-semibold text-[#5B6761]">({photos.length}/10)</span></p>
-      <p className="mt-1 text-[11px] text-[#5B6761]">The first photo is the cover. Use the arrows to reorder.{isLive || mode === "admin" ? " New photos go live when you save." : " New photos are checked by ENES before they show."}</p>
+      <p className="text-[13px] font-extrabold text-[#0B2117]">Photos <span className="font-semibold text-[#5B6761]">({photos.length}/10)</span></p>
+      <p className="mt-1 text-[12px] text-[#5B6761]">The first photo is the cover. Use the arrows to reorder.{isLive || mode === "admin" ? " New photos go live when you save." : " New photos are checked by ENES before they show."}</p>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {photos.map((photo, index) => (
-          <div key={photo.id} className="overflow-hidden rounded-[12px] border border-[#D5E5DC] bg-[#EAF6F1]">
+          <div key={photo.id} className="overflow-hidden rounded-[12px] border border-[#D8E4D9] bg-[#F2F5F0]">
             <div className="relative aspect-[4/3]">
               {photo.kind === "video"
-                ? <>{photo.posterUrl ? <img src={photo.posterUrl} alt={"Video " + (index + 1)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center bg-[#04180C] p-2 text-center text-[10px] font-bold text-white">{photo.pending ? "Video awaiting ENES review" : "Video"}</div>}<span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[22px] text-white drop-shadow" aria-hidden="true">▶</span></>
-                : photo.url ? <img src={photo.url} alt={"Photo " + (index + 1)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-2 text-center text-[10px] font-bold text-[#5B6761]">Awaiting ENES review</div>}
-              {index === 0 && <span className="absolute left-2 top-2 rounded-full bg-[#006B1D] px-2 py-0.5 text-[9px] font-extrabold text-white">Cover</span>}
+                ? <>{photo.posterUrl ? <img src={photo.posterUrl} alt={"Video " + (index + 1)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center bg-[#0B2117] p-2 text-center text-[12px] font-bold text-white">{photo.pending ? "Video awaiting ENES review" : "Video"}</div>}<span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[22px] text-white drop-shadow" aria-hidden="true">▶</span></>
+                : photo.url ? <img src={photo.url} alt={"Photo " + (index + 1)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-2 text-center text-[12px] font-bold text-[#5B6761]">Awaiting ENES review</div>}
+              {index === 0 && <span className="absolute left-2 top-2 rounded-full bg-[#1F7748] px-2 py-0.5 text-[11px] font-extrabold text-white">Cover</span>}
             </div>
             <div className="flex items-center justify-between gap-1 p-1.5">
-              <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label="Move earlier" className="flex h-8 w-8 items-center justify-center rounded-md text-[#04180C] disabled:opacity-30"><ArrowLeft className="h-4 w-4" /></button>
-              {index > 0 && <button type="button" onClick={() => move(index, 0)} aria-label="Make cover photo" className="flex h-8 w-8 items-center justify-center rounded-md text-[#006B1D]"><Star className="h-4 w-4" /></button>}
-              <button type="button" onClick={() => move(index, index + 1)} disabled={index === photos.length - 1} aria-label="Move later" className="flex h-8 w-8 items-center justify-center rounded-md text-[#04180C] disabled:opacity-30"><ArrowRight className="h-4 w-4" /></button>
+              <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label="Move earlier" className="flex h-8 w-8 items-center justify-center rounded-md text-[#0B2117] disabled:opacity-30"><ArrowLeft className="h-4 w-4" /></button>
+              {index > 0 && <button type="button" onClick={() => move(index, 0)} aria-label="Make cover photo" className="flex h-8 w-8 items-center justify-center rounded-md text-[#1F7748]"><Star className="h-4 w-4" /></button>}
+              <button type="button" onClick={() => move(index, index + 1)} disabled={index === photos.length - 1} aria-label="Move later" className="flex h-8 w-8 items-center justify-center rounded-md text-[#0B2117] disabled:opacity-30"><ArrowRight className="h-4 w-4" /></button>
               <button type="button" onClick={() => removePhoto(photo)} aria-label="Remove photo" className="flex h-8 w-8 items-center justify-center rounded-md text-[#A10D10]"><Trash2 className="h-4 w-4" /></button>
             </div>
           </div>
         ))}
         {photos.length < 10 && (
-          <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-[#006B1D] bg-[#EAF6F1] text-[11px] font-bold text-[#006B1D]">
+          <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-[#1F7748] bg-[#F2F5F0] text-[12px] font-bold text-[#1F7748]">
             <UploadCloud className="h-6 w-6" />{uploading ? "Uploading…" : "Add photos"}
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={onFiles} disabled={uploading || videoBusy} />
           </label>
@@ -171,24 +171,24 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
         onError={setError}
         onUploaded={(video: UploadedVideo) => setPhotos((current) => [...current, { id: video.id, url: video.posterUrl, posterUrl: video.posterUrl, kind: "video", pending: false, isNew: true }])}
       />
-      {mode === "seller" && <p className="mt-2 text-[10px] text-[#5B6761]">Videos are always checked by ENES before they show, even on a live listing.</p>}
+      {mode === "seller" && <p className="mt-2 text-[12px] text-[#5B6761]">Videos are always checked by ENES before they show, even on a live listing.</p>}
 
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
         <label className="sm:col-span-2"><span className="enes-label">Listing title</span><input maxLength={120} value={values.title} onChange={(event) => set("title", event.target.value)} className="enes-field" /></label>
         <label><span className="enes-label">Category</span>
           {mode === "admin"
             ? <select value={values.category} onChange={(event) => set("category", event.target.value)} className="enes-field">{CATEGORY_OPTIONS.map((option) => <option key={String(option[0])} value={String(option[0])}>{String(option[1])}</option>)}</select>
-            : <input value={values.category} readOnly className="enes-field bg-[#EAF6F1]" />}
+            : <input value={values.category} readOnly className="enes-field bg-[#F2F5F0]" />}
         </label>
         <label><span className="enes-label">Subcategory</span><input maxLength={100} value={values.subCategory} onChange={(event) => set("subCategory", event.target.value)} className="enes-field" /></label>
       </div>
 
-      <div className="mt-5 rounded-[12px] bg-[#EAF6F1] p-4">
-        <p className="text-[11px] font-extrabold text-[#04180C]">{category === "Property" ? "Property details" : category === "Cars" ? "Vehicle details" : "Item details"}</p>
+      <div className="mt-5 rounded-[12px] bg-[#F2F5F0] p-4">
+        <p className="text-[12px] font-extrabold text-[#0B2117]">{category === "Property" ? "Property details" : category === "Cars" ? "Vehicle details" : "Item details"}</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {fields.map((field) => <label key={field.name}><span className="enes-label">{field.label}</span>{input(field)}</label>)}
           {category !== "Property" && category !== "Cars" && (
-            <label className="flex min-h-12 items-center gap-2 sm:col-span-2"><input type="checkbox" checked={delivery} onChange={(event) => setDelivery(event.target.checked)} className="h-4 w-4 accent-[#006B1D]" /><span className="text-[11px] font-bold text-[#25402F]">Delivery available</span></label>
+            <label className="flex min-h-12 items-center gap-2 sm:col-span-2"><input type="checkbox" checked={delivery} onChange={(event) => setDelivery(event.target.checked)} className="h-4 w-4 accent-[#1F7748]" /><span className="text-[12px] font-bold text-[#25402F]">Delivery available</span></label>
           )}
         </div>
       </div>
@@ -210,8 +210,8 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
         <label><span className="enes-label">Area (optional)</span><input maxLength={120} value={values.area} onChange={(event) => set("area", event.target.value)} className="enes-field" /></label>
       </div>
 
-      <div className="mt-5 rounded-[12px] bg-[#EAF6F1] p-4">
-        <p className="text-[11px] font-extrabold text-[#04180C]">{mode === "admin" ? "Seller details shown on the listing" : "Private contact (only ENES sees this)"}</p>
+      <div className="mt-5 rounded-[12px] bg-[#F2F5F0] p-4">
+        <p className="text-[12px] font-extrabold text-[#0B2117]">{mode === "admin" ? "Seller details shown on the listing" : "Private contact (only ENES sees this)"}</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {mode === "admin" && <label><span className="enes-label">Seller name</span><input maxLength={120} value={values.sellerName} onChange={(event) => set("sellerName", event.target.value)} className="enes-field" /></label>}
           <label><span className="enes-label">WhatsApp / phone number</span><input maxLength={30} value={values.sellerPhone} onChange={(event) => set("sellerPhone", event.target.value)} className="enes-field" placeholder="e.g. 08012345678" /></label>
@@ -219,10 +219,10 @@ export function EditListingForm({ listing, photos: initialPhotos, mode, endpoint
         </div>
       </div>
 
-      {error && <div role="alert" className="mt-6 rounded-[9px] bg-[#FBE9E9] p-3 text-[12px] font-semibold text-[#A10D10]">{error}</div>}
-      {notice && <div role="status" className="mt-6 rounded-[9px] bg-[#DDF1E6] p-3 text-[12px] font-semibold text-[#004D15]">{notice} <Link href={viewHref} className="underline">View listing</Link></div>}
+      {error && <div role="alert" className="mt-6 rounded-[9px] bg-[#FBE9E9] p-3 text-[13px] font-semibold text-[#A10D10]">{error}</div>}
+      {notice && <div role="status" className="mt-6 rounded-[9px] bg-[#E4EDE3] p-3 text-[13px] font-semibold text-[#18613B]">{notice} <Link href={viewHref} className="underline">View listing</Link></div>}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <Link href={backHref} className="text-[12px] font-extrabold text-[#5B6761]">← Back</Link>
+        <Link href={backHref} className="text-[13px] font-extrabold text-[#5B6761]">← Back</Link>
         <button type="submit" disabled={saving || uploading || videoBusy} className="enes-button disabled:opacity-60">{saving ? "Saving…" : "Save changes"}</button>
       </div>
     </form>

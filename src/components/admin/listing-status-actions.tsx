@@ -31,20 +31,20 @@ export function ListingStatusActions({ listingId, status, can }: { listingId: st
   }
 
   return (
-    <section className="mb-5 rounded-[14px] border border-[#D5E5DC] bg-white p-4 sm:p-5">
-      <p className="text-[13px] font-extrabold text-[#04180C]">{reviewable ? "Review this listing" : "This listing is live"}</p>
+    <section className="mb-5 rounded-[14px] border border-[#D8E4D9] bg-white p-4 sm:p-5">
+      <p className="text-[13px] font-extrabold text-[#0B2117]">{reviewable ? "Review this listing" : "This listing is live"}</p>
       <p className="mt-1 text-[12px] text-[#5B6761]">{reviewable ? "Edit anything below first and press Save changes. Then approve it to publish, or send it back to the seller." : "You can unpublish it at any time."}</p>
       {reviewable && (can.reject || can.requestChanges) && (
         <textarea rows={2} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Reason (required to reject or request changes)" className="enes-field mt-3 !h-auto" />
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         {reviewable && can.approve && <button type="button" disabled={busy} onClick={() => void act("APPROVE", false, "Approved. The listing is now live.")} className="enes-button disabled:opacity-60">Approve and publish</button>}
-        {reviewable && can.requestChanges && <button type="button" disabled={busy} onClick={() => void act("REQUEST_CHANGES", true, "Sent back to the seller for changes.")} className="rounded-[9px] border border-[#D5E5DC] px-4 py-2 text-[12px] font-bold text-[#04180C] disabled:opacity-60">Request changes</button>}
+        {reviewable && can.requestChanges && <button type="button" disabled={busy} onClick={() => void act("REQUEST_CHANGES", true, "Sent back to the seller for changes.")} className="rounded-[9px] border border-[#D8E4D9] px-4 py-2 text-[12px] font-bold text-[#0B2117] disabled:opacity-60">Request changes</button>}
         {reviewable && can.reject && <button type="button" disabled={busy} onClick={() => void act("REJECT", true, "Listing rejected.")} className="rounded-[9px] border border-[#A10D10] px-4 py-2 text-[12px] font-bold text-[#A10D10] disabled:opacity-60">Reject</button>}
         {live && can.archive && <button type="button" disabled={busy} onClick={() => void act("ARCHIVE", false, "Listing unpublished.")} className="rounded-[9px] border border-[#A10D10] px-4 py-2 text-[12px] font-bold text-[#A10D10] disabled:opacity-60">Unpublish (archive)</button>}
       </div>
       {error && <p role="alert" className="mt-3 rounded-[9px] bg-[#FBE9E9] p-3 text-[12px] font-semibold text-[#A10D10]">{error}</p>}
-      {notice && <p role="status" className="mt-3 rounded-[9px] bg-[#DDF1E6] p-3 text-[12px] font-semibold text-[#004D15]">{notice}</p>}
+      {notice && <p role="status" className="mt-3 rounded-[9px] bg-[#E4EDE3] p-3 text-[12px] font-semibold text-[#18613B]">{notice}</p>}
     </section>
   );
 }

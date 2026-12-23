@@ -47,10 +47,10 @@ export function VideoPlayer({ src, poster, title, mimeType, width, height, autoP
 
   if (failed) {
     return (
-      <div className={"flex flex-col items-center justify-center gap-2 bg-[#04180C] p-6 text-center text-white " + className} style={aspect}>
+      <div className={"flex flex-col items-center justify-center gap-2 bg-[#0B2117] p-6 text-center text-white " + className} style={aspect}>
         <AlertCircle className="h-6 w-6" aria-hidden="true" />
-        <p className="text-[12px] font-bold">This video could not be played here.</p>
-        <a href={src} target="_blank" rel="noopener noreferrer" className="text-[11px] font-extrabold underline">Open the video in a new tab</a>
+        <p className="text-[13px] font-bold">This video could not be played here.</p>
+        <a href={src} target="_blank" rel="noopener noreferrer" className="text-[12px] font-extrabold underline">Open the video in a new tab</a>
       </div>
     );
   }

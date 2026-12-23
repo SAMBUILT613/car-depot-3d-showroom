@@ -25,12 +25,12 @@ export default async function EditMyListingPage({ params }: { params: Promise<{ 
   }));
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#EAF6F1]">
+    <div className="flex min-h-screen flex-col bg-[#F2F5F0]">
       <Header />
       <main className="enes-container flex-1 py-8 sm:py-12">
         <div className="mx-auto max-w-3xl">
           <p className="enes-kicker">Your listing</p>
-          <h1 className="mb-6 mt-2 text-[28px] font-extrabold tracking-[-.05em] text-[#04180C] sm:text-[34px]">Edit listing</h1>
+          <h1 className="mb-6 mt-2 text-[28px] font-extrabold tracking-[-.05em] text-[#0B2117] sm:text-[34px]">Edit listing</h1>
           <EditListingForm listing={listing as unknown as EditableListing} photos={photos} mode="seller" endpoint={`/api/listings/${listing.id}`} backHref="/dashboard" viewHref={`/listing/${listing.id}`} />
         </div>
       </main>

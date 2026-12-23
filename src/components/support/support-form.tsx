@@ -34,8 +34,8 @@ export function SupportForm({ threadId }: { threadId?: string }) {
         <label className="mb-3 block"><span className="enes-label">Subject (optional)</span><input maxLength={120} value={subject} onChange={(event) => setSubject(event.target.value)} className="enes-field" placeholder="e.g. Problem with my account" /></label>
       )}
       <label className="block"><span className="enes-label">{threadId ? "Reply" : "Your message"}</span><textarea rows={threadId ? 3 : 5} maxLength={3000} value={content} onChange={(event) => setContent(event.target.value)} className="enes-field !h-auto" /></label>
-      {error && <p role="alert" className="mt-3 rounded-[9px] bg-[#FBE9E9] p-3 text-[12px] font-semibold text-[#A10D10]">{error}</p>}
-      {notice && <p role="status" className="mt-3 rounded-[9px] bg-[#DDF1E6] p-3 text-[12px] font-semibold text-[#004D15]">{notice}</p>}
+      {error && <p role="alert" className="mt-3 rounded-[9px] bg-[#FBE9E9] p-3 text-[13px] font-semibold text-[#A10D10]">{error}</p>}
+      {notice && <p role="status" className="mt-3 rounded-[9px] bg-[#E4EDE3] p-3 text-[13px] font-semibold text-[#18613B]">{notice}</p>}
       <button type="submit" disabled={busy} className="enes-button mt-3 disabled:opacity-60">{busy ? "Sending…" : "Send message"}</button>
     </form>
   );

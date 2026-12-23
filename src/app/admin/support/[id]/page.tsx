@@ -25,7 +25,7 @@ export default async function AdminSupportThreadPage({ params }: { params: Promi
       <section className="mt-5 rounded-card border border-line-200 bg-white p-4">
         <ol className="space-y-3">
           {thread.messages.map((message) => (
-            <li key={message.id} className={`max-w-[85%] rounded-[10px] p-3 text-[13px] ${message.fromStaff ? "ml-auto bg-forest-700 text-white" : "bg-[#EAF6F1] text-ink-900"}`}>
+            <li key={message.id} className={`max-w-[85%] rounded-[10px] p-3 text-[13px] ${message.fromStaff ? "ml-auto bg-forest-700 text-white" : "bg-[#F2F5F0] text-ink-900"}`}>
               <p className="text-[11px] font-bold opacity-80">{message.fromStaff ? `ENES · ${message.senderName}` : message.senderName}</p>
               <p className="mt-1 whitespace-pre-wrap break-words">{message.content}</p>
               <time className="mt-1 block text-[10px] opacity-70">{message.createdAt.toLocaleString("en-NG")}</time>

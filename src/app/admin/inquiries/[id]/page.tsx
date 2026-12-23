@@ -48,7 +48,7 @@ export default async function AdminInquiryPage({ params }: { params: Promise<{ i
           {conversation.createdBy.email && <p className="text-muted-600">{conversation.createdBy.email}</p>}
           {conversation.createdBy.phone ? <p className="text-muted-600">{conversation.createdBy.phone}</p> : <p className="text-muted-600">No phone number on file</p>}
         </section>
-        <section className="rounded-card border border-line-200 bg-[#EAF6F1] p-4 text-[13px]">
+        <section className="rounded-card border border-line-200 bg-[#F2F5F0] p-4 text-[13px]">
           <p className="text-[11px] font-extrabold uppercase tracking-[.1em] text-forest-700">Property owner · private</p>
           {canSeeOwner ? (
             <>
@@ -71,7 +71,7 @@ export default async function AdminInquiryPage({ params }: { params: Promise<{ i
           {conversation.messages.map((message) => {
             const fromBuyer = message.senderUserId === conversation.createdByUserId;
             return (
-              <li key={message.id} className={`max-w-[85%] rounded-[10px] p-3 text-[13px] ${fromBuyer ? "bg-[#EAF6F1] text-ink-900" : "ml-auto bg-forest-700 text-white"}`}>
+              <li key={message.id} className={`max-w-[85%] rounded-[10px] p-3 text-[13px] ${fromBuyer ? "bg-[#F2F5F0] text-ink-900" : "ml-auto bg-forest-700 text-white"}`}>
                 <p className="text-[11px] font-bold opacity-80">{fromBuyer ? conversation.createdBy.displayName : `ENES · ${message.sender?.displayName ?? "Team"}`}</p>
                 <p className="mt-1 whitespace-pre-wrap break-words">{message.content}</p>
                 <time className="mt-1 block text-[10px] opacity-70">{message.createdAt.toLocaleString("en-NG")}</time>

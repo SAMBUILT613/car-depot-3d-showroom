@@ -48,23 +48,23 @@ export function VideoUploadButton({ remaining, disabled, onUploaded, onBusyChang
     : status.kind === "finishing" ? "Almost done. Saving your video…"
     : status.resumed ? "Continuing your earlier upload (" + status.partsDone + " of " + status.partsTotal + " parts already sent)." : "";
   return (
-    <div className="mt-4 rounded-[12px] border border-dashed border-[#CFC8BB] bg-[#F0F8F4] p-4">
-      <label className={"flex min-h-16 items-center justify-center gap-3 rounded-[9px] bg-white px-3 py-4 text-[12px] font-extrabold text-[#006B1D] " + (busy || disabled || remaining < 1 ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-[#DDF1E6]")}>
+    <div className="mt-4 rounded-[12px] border border-dashed border-[#CFC8BB] bg-[#F2F5F0] p-4">
+      <label className={"flex min-h-16 items-center justify-center gap-3 rounded-[9px] bg-white px-3 py-4 text-[13px] font-extrabold text-[#1F7748] " + (busy || disabled || remaining < 1 ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-[#E4EDE3]")}>
         <Film className="h-5 w-5" aria-hidden="true" />
         {stage === "preparing" ? "Preparing video…" : stage === "uploading" ? "Uploading video " + percent + "%" : paused ? "Paused. Choose the same video to continue" : "Add a video (optional)"}
         <input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm" className="sr-only" onChange={onChange} disabled={busy || disabled || remaining < 1} />
       </label>
       {stage === "uploading" && (
         <div className="mt-3">
-          <div className="h-2 overflow-hidden rounded-full bg-[#D5E5DC]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><div className="h-full bg-[#006B1D] transition-[width]" style={{ width: percent + "%" }} /></div>
-          <p className="mt-2 text-[10px] font-bold leading-5 text-[#04180C]">Keep this page open until it reaches 100%. Your screen stays on while uploading.</p>
-          {line && <p role="status" className="mt-1 text-[10px] leading-5 text-[#8A5A00]">{line}</p>}
-          <button type="button" onClick={() => abort.current?.abort()} className="mt-2 text-[10px] font-extrabold text-[#A10D10]">Pause upload</button>
+          <div className="h-2 overflow-hidden rounded-full bg-[#D8E4D9]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><div className="h-full bg-[#1F7748] transition-[width]" style={{ width: percent + "%" }} /></div>
+          <p className="mt-2 text-[12px] font-bold leading-5 text-[#0B2117]">Keep this page open until it reaches 100%. Your screen stays on while uploading.</p>
+          {line && <p role="status" className="mt-1 text-[12px] leading-5 text-[#8A5A00]">{line}</p>}
+          <button type="button" onClick={() => abort.current?.abort()} className="mt-2 text-[12px] font-extrabold text-[#A10D10]">Pause upload</button>
         </div>
       )}
-      <p className="mt-3 text-[10px] leading-5 text-[#7A857D]">{VIDEO_LIMITS_TEXT} · Videos are checked by ENES before they show. If an upload is interrupted, choose the same video again and it continues where it stopped.</p>
-      {paused && stage === "idle" && <p role="status" className="mt-2 text-[10px] leading-5 text-[#8A5A00]">Upload paused. Choose the same video again to continue where it stopped.</p>}
-      {notice && <p role="status" className="mt-2 text-[10px] leading-5 text-[#8A5A00]">{notice}</p>}
+      <p className="mt-3 text-[12px] leading-5 text-[#5E7064]">{VIDEO_LIMITS_TEXT} · Videos are checked by ENES before they show. If an upload is interrupted, choose the same video again and it continues where it stopped.</p>
+      {paused && stage === "idle" && <p role="status" className="mt-2 text-[12px] leading-5 text-[#8A5A00]">Upload paused. Choose the same video again to continue where it stopped.</p>}
+      {notice && <p role="status" className="mt-2 text-[12px] leading-5 text-[#8A5A00]">{notice}</p>}
     </div>
   );
 }

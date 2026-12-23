@@ -79,7 +79,7 @@ export function ListingGallery({ images, title }: { images: GalleryImage[]; titl
     return (
       <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-[16px] bg-[#DDEBE3] text-[#6B7B72] sm:aspect-[16/9]">
         <ImageIcon className="h-9 w-9" aria-hidden="true" />
-        <span className="text-[10px] font-extrabold uppercase tracking-[.1em]">No approved photo yet</span>
+        <span className="text-[12px] font-extrabold uppercase tracking-[.1em]">No approved photo yet</span>
       </div>
     );
   }
@@ -90,7 +90,7 @@ export function ListingGallery({ images, title }: { images: GalleryImage[]; titl
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-[16px] bg-[#04180C]" role="region" aria-roledescription="carousel" aria-label={title + " photos and videos"}>
+      <div className="relative overflow-hidden rounded-[16px] bg-[#0B2117]" role="region" aria-roledescription="carousel" aria-label={title + " photos and videos"}>
         <div ref={track} onScroll={onScroll} className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {images.map((image, i) => isVideo(image) ? (
             <div key={image.id} className="aspect-[4/3] w-full shrink-0 snap-center sm:aspect-[16/10]">
@@ -108,19 +108,19 @@ export function ListingGallery({ images, title }: { images: GalleryImage[]; titl
             <button type="button" onClick={() => goTo(index + 1)} aria-label="Next item" className={arrow + " right-3 hidden sm:flex"}><ChevronRight className="h-5 w-5" /></button>
           </>
         )}
-        <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/65 px-3 py-1 text-[11px] font-bold text-white" aria-live="polite">{index + 1} / {count}</span>
+        <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/65 px-3 py-1 text-[12px] font-bold text-white" aria-live="polite">{index + 1} / {count}</span>
         {isVideo(current) && (
-          <button type="button" onClick={() => setOpen(true)} aria-label="Open video full screen" className="absolute left-3 top-3 rounded-full bg-black/65 px-3 py-1 text-[11px] font-bold text-white hover:bg-black/80">Full screen</button>
+          <button type="button" onClick={() => setOpen(true)} aria-label="Open video full screen" className="absolute left-3 top-3 rounded-full bg-black/65 px-3 py-1 text-[12px] font-bold text-white hover:bg-black/80">Full screen</button>
         )}
       </div>
 
       {count > 1 && (
         <div ref={thumbs} className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {images.map((image, i) => (
-            <button key={image.id} type="button" onClick={() => goTo(i)} aria-label={(isVideo(image) ? "Show video " : "Show photo ") + (i + 1) + " of " + count} aria-current={i === index ? "true" : undefined} className={"relative h-14 w-20 shrink-0 overflow-hidden rounded-[9px] border-2 transition sm:h-16 sm:w-24 " + (i === index ? "border-[#006B1D]" : "border-transparent opacity-70 hover:opacity-100")}>
+            <button key={image.id} type="button" onClick={() => goTo(i)} aria-label={(isVideo(image) ? "Show video " : "Show photo ") + (i + 1) + " of " + count} aria-current={i === index ? "true" : undefined} className={"relative h-14 w-20 shrink-0 overflow-hidden rounded-[9px] border-2 transition sm:h-16 sm:w-24 " + (i === index ? "border-[#1F7748]" : "border-transparent opacity-70 hover:opacity-100")}>
               {isVideo(image) ? (
                 <>
-                  {image.posterUrl ? <img src={image.posterUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" /> : <span className="block h-full w-full bg-[#04180C]" />}
+                  {image.posterUrl ? <img src={image.posterUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" /> : <span className="block h-full w-full bg-[#0B2117]" />}
                   <span className="absolute inset-0 flex items-center justify-center bg-black/30"><Play className="h-5 w-5 fill-white text-white" aria-hidden="true" /></span>
                 </>
               ) : (
